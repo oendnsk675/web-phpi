@@ -7649,6 +7649,71 @@ body:not(.has-home-hero) .register {
   flex-grow: 1;
   color: #071257;
 }
+.wpo-about .kata-pengantar {
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-left: 4px solid #212f8f;
+  border-radius: 8px;
+  padding: 40px;
+  margin-bottom: 48px;
+}
+@media (max-width: 767px) {
+  .wpo-about .kata-pengantar {
+    padding: 24px 20px;
+  }
+}
+.wpo-about .kata-pengantar h2 {
+  font-size: 28px;
+  font-weight: 600;
+  color: #212f8f;
+  margin-bottom: 24px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content p {
+  font-size: 16px;
+  line-height: 1.9em;
+  color: #828086;
+  margin-bottom: 16px;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content p strong {
+  color: #030d4c;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content .greeting {
+  font-size: 17px;
+  color: #030d4c;
+  margin-bottom: 8px;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content .tagline {
+  font-style: italic;
+  color: #212f8f;
+  font-weight: 500;
+  margin-bottom: 24px;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content .closing {
+  margin-top: 32px;
+  font-size: 16px;
+  color: #030d4c;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content .signature {
+  margin-top: 40px;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content .signature .signature-label {
+  font-size: 15px;
+  color: #828086;
+  margin-bottom: 24px;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content .signature .signature-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: #030d4c;
+  margin-bottom: 4px;
+}
+.wpo-about .kata-pengantar .kata-pengantar-content .signature .signature-title {
+  font-size: 14px;
+  color: #212f8f;
+  font-weight: 500;
+}
 .wpo-about .team-grid {
   display: flex;
   gap: 1rem;
