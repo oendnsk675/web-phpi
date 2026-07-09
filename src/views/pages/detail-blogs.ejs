@@ -199,7 +199,11 @@
                 <% relatedPosts.forEach(post => { %>
                 <div class="post">
                   <div class="img-holder">
-                    <img src="<%= post.thumbnail %>" alt="thumbnail" />
+                    <img
+                      src="<%= post.thumbnail || '/assets/images/blog/1.jpg' %>"
+                      alt="thumbnail"
+                      onerror="this.onerror=null;this.src='/assets/images/blog/1.jpg'"
+                    />
                   </div>
                   <div class="details">
                     <h4>

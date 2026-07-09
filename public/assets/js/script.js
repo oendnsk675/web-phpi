@@ -2200,7 +2200,7 @@
       guideHTML += `
             <a href="/profile/${user.id}" class="guide-item">
                 <div class="img-holder">
-                    <img src="${user.photo}" alt="guide image" />
+                    <img src="${user.photo || '/assets/images/user.png'}" alt="guide image" onerror="this.onerror=null;this.src='/assets/images/user.png'" />
                 </div>
                 <div class="guide-body">
                     <div class="guide-name">${user.nama}</div>
@@ -2235,7 +2235,7 @@
       guideHTML += `
             <a href="/profile/${post.id}" class="guide-item">
                 <div class="img-holder">
-                    <img src="${post.thumbnail}" alt="guide image" />
+                    <img src="${post.thumbnail || '/assets/images/blog/1.jpg'}" alt="guide image" onerror="this.onerror=null;this.src='/assets/images/blog/1.jpg'" />
                 </div>
                 <div class="guide-body">
                     <div class="guide-name">${post.title}</div>

@@ -278,11 +278,6 @@ exports.profileMember = async (req, res) => {
       relations: ['languages', 'availableAreas', 'specialInterest'],
     });
 
-    user.photo_ = user.photo;
-    if (user && user.photo) {
-      user.photo = `${process.env.APP_URL}${user.photo}`;
-    }
-
     // user.qr_url = `${process.env.APP_URL}/profile/${user.id}`;
 
     // const memberCard = await createMemberCard({
@@ -330,9 +325,7 @@ exports.profileMember = async (req, res) => {
         description: product.description,
         price: formatRupiah(product.price),
         category: product.category.name || '-',
-        banners: product.banners.map(
-          (banner) => `${process.env.APP_URL}${banner.path}`,
-        ),
+        banners: product.banners.map((banner) => banner.path),
       })),
       page,
       limit: length,

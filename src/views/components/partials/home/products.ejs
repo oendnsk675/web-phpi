@@ -18,6 +18,7 @@
           <img
             src="<%= product.banners.length > 0 ? product.banners[0] : '/assets/images/shop/shop-single/thumb/img-1.jpg' %>"
             alt="<%= product.name %>"
+            onerror="this.onerror=null;this.src='/assets/images/shop/shop-single/thumb/img-1.jpg'"
           />
         </div>
         <div class="phpi-product-body">

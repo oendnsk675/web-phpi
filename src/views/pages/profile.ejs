@@ -12,11 +12,11 @@
         <div class="row">
           <div class="col-lg-6">
             <div class="team-info-img relative">
-              <% if (user.photo) { %>
-              <img src="<%= user.photo %>" alt="" />
-              <% } else { %>
-              <img src="/assets/images/at-single.jpg" alt="" />
-              <% } %>
+              <img
+                src="<%= user.photo || '/assets/images/user.png' %>"
+                alt=""
+                onerror="this.onerror=null;this.src='/assets/images/user.png'"
+              />
             </div>
           </div>
           <div class="col-lg-6">
@@ -133,12 +133,17 @@
                               <img
                                 src="<%= product.banners.length > 0 ? product.banners[0] : '/assets/images/shop/1.jpg'%> "
                                 alt="image"
+                                onerror="this.onerror=null;this.src='/assets/images/shop/1.jpg'"
                               />
                             </div>
                             <div class="img-mini">
                               <% product?.banners?.forEach(image => { %>
                               <div class="img-mini-item">
-                                <img src="<%= image %>" alt="image banner" />
+                                <img
+                                  src="<%= image || '/assets/images/shop/1.jpg' %>"
+                                  alt="image banner"
+                                  onerror="this.onerror=null;this.src='/assets/images/shop/1.jpg'"
+                                />
                               </div>
                               <% }) %>
                             </div>

@@ -73,7 +73,7 @@
           <a href="/blogs/<%= post.id %>" class="guide-item">
             <!-- image -->
             <div class="img-holder">
-              <img src="<%= post.thumbnail %>" alt="guide image" />
+              <img src="<%= post.thumbnail || '/assets/images/blog/1.jpg' %>" alt="guide image" onerror="this.onerror=null;this.src='/assets/images/blog/1.jpg'" />
             </div>
             <!-- body -->
             <div class="guide-body">
