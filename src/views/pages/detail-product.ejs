@@ -13,35 +13,27 @@
         <div class="col col-lg-6 col-12">
           <div class="shop-single-slider">
             <div class="slider-for">
-              <% if (product.banners.length > 0) { %> <%
-              product.banners.forEach(banner => { %>
+              <% const gallery = product.banners.length ? product.banners :
+              [defaultProductImage]; %> <% gallery.forEach(banner => { %>
               <div class="main-img">
                 <img
-                  src="<%= banner || '/assets/images/shop/shop-single/1.jpg' %>"
-                  alt="image slider"
+                  src="<%= banner %>"
+                  alt="<%= product.banners.length ? product.name : 'PHPI travel illustration' %>"
                 />
               </div>
               <% }) %>
-              <% } %>
-              <div class="main-img">
-                <img
-                  src="/assets/images/shop/shop-single/1.jpg"
-                  alt="image slider"
-                />
-              </div>
             </div>
+            <% if (product.banners.length > 1) { %>
             <div class="slider-nav p-0">
               <% product.banners.forEach(banner => { %>
               <div
                 class="aspect-ratio-square d-flex justify-content-center align-items-center overflow-hidden cursor-pointer"
               >
-                <img
-                  src="<%= banner || '/assets/images/shop/shop-single/thumb/img-1.jpg' %>"
-                  alt
-                />
+                <img src="<%= banner %>" alt="<%= product.name %>" />
               </div>
               <% }) %>
             </div>
+            <% } %>
           </div>
         </div>
 

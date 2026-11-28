@@ -1,6 +1,10 @@
 const { Like, ILike } = require('typeorm');
 const AppDataSource = require('../configs/ormconfig');
 const Product = require('../models/Product');
+const {
+  getProductBannerPaths,
+  getGuidePhotoPath,
+} = require('../utils/uploadImages');
 const { formatRupiah } = require('../utils/commons');
 const User = require('../models/User');
 const Review = require('../models/Review');
@@ -56,11 +60,14 @@ exports.getAll = async (req, res) => {
       .where('products.id = ANY(:productIds)', { productIds })
       .getMany();
 
-    bestExperiences.forEach((destination) => {
-      destination.banners = banners
-        .filter((b) => b.id == destination.products_id)
-        .map((b) => b.banners);
-    });
+    const experienceBanners = new Map(
+      await Promise.all(
+        banners.map(async (product) => [
+          product.id,
+          await getProductBannerPaths(product.banners),
+        ]),
+      ),
+    );
 
     const popularUsers = await userRepository
       .createQueryBuilder('users')
@@ -87,12 +94,6 @@ exports.getAll = async (req, res) => {
       take: length,
     });
 
-    console.log({
-      bestDestinations: bestDestinations.length,
-      bestExperiences,
-      popularUsers,
-    });
-
     if (req.xhr) {
       return res.json({
         draw: req.query.draw,
@@ -109,29 +110,32 @@ exports.getAll = async (req, res) => {
     } else {
       return res.render('pages/products', {
         title: 'List Products',
-        products: products.map((product) => ({
-          id: product.id,
-          name: product.name,
-          description: product.description,
-          price: formatRupiah(product.price),
-          category: product.category.name || '-',
-          banners: product.banners.map(
-            (banner) => `${process.env.APP_URL}${banner.path}`,
-          ),
-        })),
+        products: await Promise.all(
+          products.map(async (product) => ({
+            id: product.id,
+            name: product.name,
+            description: product.description,
+            price: formatRupiah(product.price),
+            category: product.category.name || '-',
+            banners: await getProductBannerPaths(product.banners),
+          })),
+        ),
         bestDestinations: bestDestinations.map((dest) => ({
           id: dest.productLocation_id,
           name: dest.productLocation_name,
-          thumbnail: `${process.env.APP_URL}${dest.productLocation_thumbnail}`,
+          thumbnail: dest.productLocation_thumbnail,
         })),
         bestExperiences: bestExperiences.map((exp) => ({
           ...exp,
           price: formatRupiah(exp.products_price),
-          banners: exp.banners[0].map((banner) => {
-            return `${process.env.APP_URL}${banner.path}`;
-          }),
+          banners: experienceBanners.get(exp.products_id) || [],
         })),
-        popularUsers,
+        popularUsers: await Promise.all(
+          popularUsers.map(async (user) => ({
+            ...user,
+            users_photo: await getGuidePhotoPath(user.users_photo),
+          })),
+        ),
         page,
         limit: length,
         total: totalRecords,
@@ -194,9 +198,7 @@ exports.getDetail = async (req, res) => {
 
         return {
           ...product,
-          banners: product.banners.map(
-            (banner) => `${process.env.APP_URL}${banner.path}`,
-          ),
+          banners: await getProductBannerPaths(product.banners),
           user: {
             ...product.user,
             createdAt: product.user.createdAt.getFullYear(),
@@ -279,18 +281,18 @@ exports.productSearch = async (req, res) => {
     } else {
       return res.render('pages/searchProduct', {
         title: 'List Products',
-        products: products.map((product) => ({
-          id: product.id,
-          name: product.name,
-          description: product.description,
-          price: formatRupiah(product.price),
-          category: product.category.name || '-',
-          location: product.location,
-          serviceTime: product.serviceTime,
-          banners: product.banners.map(
-            (banner) => `${process.env.APP_URL}${banner.path}`,
-          ),
-        })),
+        products: await Promise.all(
+          products.map(async (product) => ({
+            id: product.id,
+            name: product.name,
+            description: product.description,
+            price: formatRupiah(product.price),
+            category: product.category.name || '-',
+            location: product.location,
+            serviceTime: product.serviceTime,
+            banners: await getProductBannerPaths(product.banners),
+          })),
+        ),
         page,
         limit: length,
         total: totalRecords,

@@ -1,6 +1,7 @@
 const { Like } = require('typeorm');
 const AppDataSource = require('../../configs/ormconfig');
 const Banner = require('../../models/Banner');
+const { getProductBannerPaths } = require('../../utils/uploadImages');
 const Category = require('../../models/Category');
 const Product = require('../../models/Product');
 const User = require('../../models/User');
@@ -165,7 +166,7 @@ exports.save = async (req, res) => {
 
       await Promise.all(
         files.map(async (file) => {
-          const imagePath = `/uploads/${file.filename}`;
+          const imagePath = `/uploads/photos/${file.filename}`;
           const banner = bannerRepository.create({
             path: imagePath,
             product: savedProduct,
@@ -218,12 +219,10 @@ exports.edit = async (req, res) => {
           'location',
         ],
       })
-      .then((product) => {
+      .then(async (product) => {
         return {
           ...product,
-          banners: product.banners.map(
-            (banner) => `${process.env.APP_URL}${banner.path}`,
-          ),
+          banners: await getProductBannerPaths(product.banners),
         };
       });
     const categoryRepository = AppDataSource.getRepository(Category);
@@ -332,7 +331,7 @@ exports.update = async (req, res) => {
 
       await Promise.all(
         files.map(async (file) => {
-          const imagePath = `/uploads/${file.filename}`;
+          const imagePath = `/uploads/photos/${file.filename}`;
           const banner = bannerRepository.create({
             path: imagePath,
             product,

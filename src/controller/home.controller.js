@@ -1,6 +1,7 @@
 const { Like } = require('typeorm');
 const AppDataSource = require('../configs/ormconfig');
 const Product = require('../models/Product');
+const { getProductBannerPaths } = require('../utils/uploadImages');
 const { formatRupiah } = require('../utils/commons');
 const Post = require('../models/Post');
 require('dotenv').config();
@@ -24,16 +25,16 @@ exports.getAll = async (req, res) => {
 
     return res.render('pages/home', {
       title: 'Home - PHPI',
-      products: products.map((product) => ({
-        id: product.id,
-        name: product.name,
-        description: product.description,
-        price: formatRupiah(product.price),
-        category: product.category.name || '-',
-        banners: product.banners.map(
-          (banner) => `${process.env.APP_URL}${banner.path}`,
-        ),
-      })),
+      products: await Promise.all(
+        products.map(async (product) => ({
+          id: product.id,
+          name: product.name,
+          description: product.description,
+          price: formatRupiah(product.price),
+          category: product.category.name || '-',
+          banners: await getProductBannerPaths(product.banners),
+        })),
+      ),
       posts: posts.map((post) => ({
         ...post,
         thumbnail: `${process.env.APP_URL}${post.thumbnail}`,

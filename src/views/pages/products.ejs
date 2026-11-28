@@ -56,8 +56,14 @@
         <div class="custom-grid">
           <% bestDestinations.forEach(location => { %>
           <div class="location-item">
-            <div class="img-holder">
-              <img src="<%= location.thumbnail %>" alt="location thumbnail" />
+            <div
+              class="img-holder d-flex align-items-center justify-content-center"
+            >
+              <% if (location.thumbnail) { %>
+              <img src="<%= location.thumbnail %>" alt="<%= location.name %>" />
+              <% } else { %>
+              <i class="fa fa-map-marker fa-2x" aria-hidden="true"></i>
+              <% } %>
             </div>
             <span class="fw-bold"><%= location.name %></span>
           </div>
@@ -76,8 +82,8 @@
                   <div class="img-container">
                     <div class="img-holder">
                       <img
-                        src="<%= product.banners.length > 0 ? product.banners[0] : '/assets/images/shop/1.jpg'%> "
-                        alt="image"
+                        src="<%= product.banners[0] || defaultProductImage %>"
+                        alt="<%= product.banners.length ? product.products_name : 'PHPI travel illustration' %>"
                       />
                     </div>
                     <div class="img-mini">
@@ -151,7 +157,10 @@
             <a href="/profile/<%= user.id %>" class="guide-item">
               <!-- image -->
               <div class="img-holder">
-                <img src="<%= user.users_photo %>" alt="guide image" />
+                <img
+                  src="<%= user.users_photo || '/assets/images/user.png' %>"
+                  alt="guide image"
+                />
               </div>
               <!-- body -->
               <div class="guide-body">

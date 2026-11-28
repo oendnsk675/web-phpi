@@ -60,8 +60,8 @@
               <div class="img-container">
                 <div class="img-holder">
                   <img
-                    src="<%= product.banners.length > 0 ? product.banners[0] : '/assets/images/shop/1.jpg'%> "
-                    alt="image"
+                    src="<%= product.banners[0] || defaultProductImage %>"
+                    alt="<%= product.banners.length ? product.name : 'PHPI travel illustration' %>"
                   />
                 </div>
                 <div class="img-mini">

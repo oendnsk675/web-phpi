@@ -16,9 +16,8 @@
         <span class="phpi-card-index">0<%= index + 1 %></span>
         <div class="phpi-product-img">
           <img
-            src="<%= product.banners.length > 0 ? product.banners[0] : '/assets/images/shop/shop-single/thumb/img-1.jpg' %>"
-            alt="<%= product.name %>"
-            onerror="this.onerror=null;this.src='/assets/images/shop/shop-single/thumb/img-1.jpg'"
+            src="<%= product.banners[0] || defaultProductImage %>"
+            alt="<%= product.banners.length ? product.name : 'PHPI travel illustration' %>"
           />
         </div>
         <div class="phpi-product-body">

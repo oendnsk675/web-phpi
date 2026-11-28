@@ -5,6 +5,7 @@ require('dotenv').config();
 const { Like } = require('typeorm'); // Pastikan untuk mengimpor Like dari TypeORM
 const { createMemberCard } = require('../utils/qrcode');
 const Product = require('../models/Product');
+const { getProductBannerPaths } = require('../utils/uploadImages');
 const { formatRupiah, formatPhoneNumber } = require('../utils/commons');
 const Category = require('../models/Category');
 const Language = require('../models/Language');
@@ -319,14 +320,16 @@ exports.profileMember = async (req, res) => {
         ...user,
         no_telp: formatPhoneNumber(user.no_telp),
       },
-      products: products.map((product) => ({
-        id: product.id,
-        name: product.name,
-        description: product.description,
-        price: formatRupiah(product.price),
-        category: product.category.name || '-',
-        banners: product.banners.map((banner) => banner.path),
-      })),
+      products: await Promise.all(
+        products.map(async (product) => ({
+          id: product.id,
+          name: product.name,
+          description: product.description,
+          price: formatRupiah(product.price),
+          category: product.category.name || '-',
+          banners: await getProductBannerPaths(product.banners),
+        })),
+      ),
       page,
       limit: length,
       total: totalRecords,

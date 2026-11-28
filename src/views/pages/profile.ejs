@@ -131,9 +131,8 @@
                           <div class="img-container">
                             <div class="img-holder">
                               <img
-                                src="<%= product.banners.length > 0 ? product.banners[0] : '/assets/images/shop/1.jpg'%> "
+                                src="<%= product.banners[0] || defaultProductImage %>"
                                 alt="image"
-                                onerror="this.onerror=null;this.src='/assets/images/shop/1.jpg'"
                               />
                             </div>
                             <div class="img-mini">
@@ -142,7 +141,6 @@
                                 <img
                                   src="<%= image || '/assets/images/shop/1.jpg' %>"
                                   alt="image banner"
-                                  onerror="this.onerror=null;this.src='/assets/images/shop/1.jpg'"
                                 />
                               </div>
                               <% }) %>
