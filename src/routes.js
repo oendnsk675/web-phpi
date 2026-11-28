@@ -1,4 +1,5 @@
 const path = require('path');
+const pengurusDpp = require('./data/pengurus-dpp.json');
 const {
   getAll,
   create,
@@ -86,6 +87,7 @@ module.exports = (app) => {
   app.get('/about', (req, res) => {
     res.render('pages/about', {
       title: 'Tentang - PHPI',
+      pengurusDpp,
     });
   });
 

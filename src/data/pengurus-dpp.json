@@ -1,0 +1,96 @@
+{
+  "dewan": [
+    {
+      "nama": "Dewan Kehormatan",
+      "pengurus": [
+        ["Ketua merangkap anggota", "Sang Putu Subaya, M.H."],
+        ["Wakil Ketua merangkap anggota", "Budi Triono, A.Md."],
+        ["Anggota", "Andi Purwanto"]
+      ]
+    },
+    {
+      "nama": "Dewan Pengawas",
+      "pengurus": [
+        ["Ketua merangkap anggota", "Erwan Maulana, S.Pd."],
+        ["Wakil Ketua merangkap anggota", "Osvian Putra, S.T."],
+        ["Anggota", "Drs. I Ketut Trikaya Wijaya Manik"]
+      ]
+    }
+  ],
+  "pengurus": {
+    "jabatan": "Ketua Umum",
+    "nama": "Revalino Tigor Hasudungan, M.Par.",
+    "cabang": [
+      {
+        "jabatan": "Sekretaris Jenderal",
+        "nama": "Reyhan Artheswara Pattiwael",
+        "wakil": {
+          "jabatan": "Wakil Sekretaris Jenderal",
+          "nama": "Regina Siska Friyanti, S.Sos."
+        }
+      },
+      {
+        "jabatan": "Wakil Ketua Umum I",
+        "nama": "Sujai Asmed"
+      },
+      {
+        "jabatan": "Wakil Ketua Umum II",
+        "nama": "Indra Diwangkara"
+      },
+      {
+        "jabatan": "Bendahara Umum",
+        "nama": "Nur Citaningrum",
+        "wakil": {
+          "jabatan": "Wakil Bendahara Umum",
+          "nama": "Yessika Firsa"
+        }
+      }
+    ]
+  },
+  "bidang": [
+    {
+      "nama": "Organisasi dan Keanggotaan",
+      "ketua": "Dr. Saiful, S.Pd., M.Pd.",
+      "anggota": ["Restu Dwi Apriyono", "Caecilia Dian Eka Pemiastuti"]
+    },
+    {
+      "nama": "Komunikasi dan Hubungan Masyarakat",
+      "ketua": "Ogi Saputra",
+      "anggota": ["Sumanta Wiria", "Patriya Nurrahma"]
+    },
+    {
+      "nama": "Advokasi dan Kebijakan Profesi",
+      "ketua": "Dr. Ainuddin, M.H.",
+      "anggota": []
+    },
+    {
+      "nama": "Kompetensi dan Sertifikasi Profesi",
+      "ketua": "Yansen Marthen Irianto Saragih, M.Par.",
+      "anggota": ["Debi Rusmiati, M.Par.", "Vishnu Nugroho Ekoputro A.Md. Par."]
+    },
+    {
+      "nama": "Riset dan Produktivitas Kepramuwisataan",
+      "ketua": "Asep Tantan Jauhari, S.T.",
+      "anggota": ["Tommy Julian, S.Pd.", "Ahmad Hanan, M.Pd."]
+    },
+    {
+      "nama": "Spesialisasi Kepramuwisataan",
+      "ketua": "Adi Susanto",
+      "anggota": []
+    },
+    {
+      "nama": "Kesejahteraan dan Pemberdayaan Anggota",
+      "ketua": "Rode Maukari, S.Pd.",
+      "anggota": ["Tb. Ahmad Fahruroji"]
+    }
+  ],
+  "wilayah": [
+    ["Sumatra I", "Edward Ardy"],
+    ["Sumatra II", "Abdi Natigor Hasoloan Simatupang, A.Md. Par."],
+    ["Jawa", "Royen Lodewyk Pardede, S.Pd."],
+    ["Bali – Nusa Tenggara", "Viktor Pance"],
+    ["Kalimantan", "Ivan Kansil"],
+    ["Sulawesi – Maluku", "Patricia Nancy Maweikere, S.Pd"],
+    ["Papua", "Simson Nicky Mehue"]
+  ]
+}
