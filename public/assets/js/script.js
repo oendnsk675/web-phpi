@@ -2106,6 +2106,14 @@
     }, doneTypingInterval);
   });
 
+  // A visitor can type while the scripts at the end of the page are loading.
+  $('#filter-2 input[type="text"]')
+    .filter(function () {
+      return this.value !== this.defaultValue;
+    })
+    .first()
+    .trigger('input');
+
   $('#filter-blog').on('input change', 'input, select', function () {
     clearTimeout(typingTimer);
 
