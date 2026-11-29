@@ -1879,19 +1879,15 @@
   $('#provinceSelect').on('change', function () {
     const selectedProvince = $(this).val();
 
-    $('.card').each(function () {
-      const instance = $(this).find('h4').text();
-
-      if (selectedProvince === '' || instance.includes(selectedProvince)) {
-        $(this).show();
-      } else {
-        $(this).hide();
-      }
+    $('.card[data-province]').each(function () {
+      $(this).toggle(
+        !selectedProvince || this.dataset.province === selectedProvince,
+      );
     });
   });
   $('#resetButton').on('click', function () {
     $('#provinceSelect').val(''); // Reset dropdown ke pilihan awal
-    $('.card').show(); // Menampilkan semua card
+    $('.card[data-province]').show();
   });
 
   $('#thumbnail').on('change', function (event) {

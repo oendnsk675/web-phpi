@@ -5,7 +5,7 @@ const {
   getProductBannerPaths,
   getGuidePhotoPath,
 } = require('../utils/uploadImages');
-const { formatRupiah } = require('../utils/commons');
+const { formatRupiah, getWhatsAppNumber } = require('../utils/commons');
 const User = require('../models/User');
 const Review = require('../models/Review');
 const ProductLocation = require('../models/ProductLocation');
@@ -201,6 +201,7 @@ exports.getDetail = async (req, res) => {
           banners: await getProductBannerPaths(product.banners),
           user: {
             ...product.user,
+            whatsAppNumber: getWhatsAppNumber(product.user.no_telp),
             createdAt: product.user.createdAt.getFullYear(),
           },
           reviews: product.reviews.map((review) => ({

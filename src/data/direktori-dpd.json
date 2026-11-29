@@ -1,0 +1,171 @@
+[
+  {
+    "id": 1,
+    "instance": "Bali",
+    "chair": "NYOMAN NUARTA",
+    "term": "2022–2027",
+    "chairPhone": "087861358681",
+    "address": "Jl. Sekar Tunjung VII No. 9, Gatot Subroto Timur",
+    "officeEmail": "dpdhpibali@yahoo.com",
+    "officeSource": "https://cloud-ng.baliprov.go.id/disparda/2026/06/Statistik-Pariwisata-2025-FINAL.pdf"
+  },
+  {
+    "id": 2,
+    "instance": "Bangka Belitung",
+    "chair": "RIVIANI",
+    "term": "2023–2028",
+    "chairPhone": "082186888607"
+  },
+  {
+    "id": 3,
+    "instance": "Banten",
+    "chair": "Sumanta Wiria",
+    "term": "2024–2029",
+    "chairPhone": "0817611352"
+  },
+  {
+    "id": 4,
+    "instance": "Bengkulu",
+    "chair": "TOMMY JULIAN, S.Pd",
+    "term": "2022–2027",
+    "chairPhone": "085788082300"
+  },
+  {
+    "id": 5,
+    "instance": "Jakarta",
+    "chair": "INDRA DIWANGKARA",
+    "term": "2023–2028",
+    "chairPhone": "085692012685"
+  },
+  {
+    "id": 6,
+    "instance": "Jambi"
+  },
+  {
+    "id": 7,
+    "instance": "Jawa Barat",
+    "chair": "TANTAN JAUHARI",
+    "term": "2023–2028",
+    "chairPhone": "081320368507"
+  },
+  {
+    "id": 8,
+    "instance": "Jawa Tengah"
+  },
+  {
+    "id": 9,
+    "instance": "Jawa Timur"
+  },
+  {
+    "id": 10,
+    "instance": "Kalimantan Barat",
+    "chair": "FAHROOLLYADI",
+    "term": "2026–2031",
+    "chairPhone": "081328267900"
+  },
+  {
+    "id": 11,
+    "instance": "Kalimantan Selatan",
+    "chair": "ARIEFA FAJAR GRAMENIA",
+    "term": "2025–2030",
+    "chairPhone": "081356163440"
+  },
+  {
+    "id": 12,
+    "instance": "Kalimantan Timur"
+  },
+  {
+    "id": 13,
+    "instance": "Kalimantan Utara"
+  },
+  {
+    "id": 14,
+    "instance": "Kepulauan Riau",
+    "chair": "SEGARA ARIF L. SINAGA",
+    "term": "2026–2031",
+    "chairPhone": "081364527667"
+  },
+  {
+    "id": 15,
+    "instance": "Lampung",
+    "chair": "M. SYAIFULLAH",
+    "term": "2022–2027",
+    "chairPhone": "082179368080"
+  },
+  {
+    "id": 16,
+    "instance": "Nangroe Aceh Darussalam",
+    "chair": "MUHAJIR, S.E, M.Bus",
+    "term": "2022–2027",
+    "chairPhone": "081219553533"
+  },
+  {
+    "id": 17,
+    "instance": "Nusa Tenggara Barat",
+    "chair": "Drs. H LALU FATWIR UZALI, M.Pd",
+    "term": "2023–2028",
+    "chairPhone": "08175790763"
+  },
+  {
+    "id": 18,
+    "instance": "Nusa Tenggara Timur",
+    "chair": "VIKTOR PANCE, S.Pd",
+    "term": "2023–2028",
+    "chairPhone": "081236168380"
+  },
+  {
+    "id": 19,
+    "instance": "Riau"
+  },
+  {
+    "id": 20,
+    "instance": "Sulawesi Selatan"
+  },
+  {
+    "id": 21,
+    "instance": "Sulawesi Tengah",
+    "chair": "NURLIN DJUNI SOREVAYA",
+    "term": "2022–2027",
+    "chairPhone": "081219896664"
+  },
+  {
+    "id": 22,
+    "instance": "Sulawesi Tenggara",
+    "chair": "FEMIYANTI DARMA KAMANG",
+    "term": "2022–2027",
+    "chairPhone": "081210001852"
+  },
+  {
+    "id": 23,
+    "instance": "Sulawesi Utara",
+    "chair": "PATRICIA NANCY MAWEIKERE",
+    "term": "2026–2031",
+    "chairPhone": "082254486888"
+  },
+  {
+    "id": 24,
+    "instance": "Sumatera Barat"
+  },
+  {
+    "id": 25,
+    "instance": "Sumatera Selatan"
+  },
+  {
+    "id": 26,
+    "instance": "Sumatera Utara",
+    "chair": "RAHMAD",
+    "term": "2024–2029",
+    "chairPhone": "08126347199"
+  },
+  {
+    "id": 27,
+    "instance": "Yogyakarta",
+    "chair": "ROYEN LODEWYK PARDEDE",
+    "term": "2022–2027",
+    "chairPhone": "082137192446"
+  },
+  {
+    "id": 28,
+    "instance": "Papua"
+  }
+]

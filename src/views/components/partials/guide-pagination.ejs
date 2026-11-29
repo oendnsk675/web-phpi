@@ -1,0 +1,43 @@
+<% const startPage = Math.max(1, Math.min(currentPage - 2, totalPages - 4)); %>
+<% const endPage = Math.min(totalPages, startPage + 4); %>
+<div class="pagination-wrapper">
+  <ul class="pg-pagination">
+    <% if (currentPage != 1) { %>
+    <li>
+      <a href="<%= pageUrl(currentPage - 1) %>" aria-label="Previous"
+        ><i class="ti-angle-left"></i
+      ></a>
+    </li>
+    <% } %>
+    <% if (startPage > 1) { %>
+    <li><a href="<%= pageUrl(1) %>">1</a></li>
+    <% if (startPage > 2) { %>
+    <li><span>...</span></li>
+    <% } %>
+    <% } %>
+    <% for (let i = startPage; i <= endPage; i++) { %>
+    <li class="<%= currentPage === i ? 'active' : '' %>">
+      <a
+        href="<%= pageUrl(i) %>"
+        aria-current="<%= i === currentPage ? 'page' : 'false' %>"
+        ><%= i %></a
+      >
+    </li>
+    <% } %>
+    <% if (endPage < totalPages) { %>
+    <% if (endPage < totalPages - 1) { %>
+    <li><span>...</span></li>
+    <% } %>
+    <li>
+      <a href="<%= pageUrl(totalPages) %>"><%= totalPages %></a>
+    </li>
+    <% } %>
+    <% if (currentPage < totalPages) { %>
+    <li>
+      <a href="<%= pageUrl(currentPage + 1) %>" aria-label="Next"
+        ><i class="ti-angle-right"></i
+      ></a>
+    </li>
+    <% } %>
+  </ul>
+</div>

@@ -12,6 +12,36 @@ const Language = require('../models/Language');
 const SpecialInterest = require('../models/SpecialInterest');
 const UserAvailableAreas = require('../models/UserAvailableAreas');
 
+async function getGuidePage(query, filters) {
+  const itemsPerPage = 10;
+  const totalPages = Math.ceil((await query.getCount()) / itemsPerPage);
+  const requested = Number(filters.page);
+  const currentPage =
+    Number.isSafeInteger(requested) && requested > 0
+      ? Math.min(requested, totalPages || 1)
+      : 1;
+  const results = await query
+    .orderBy('user.id', 'ASC')
+    .skip((currentPage - 1) * itemsPerPage)
+    .take(itemsPerPage)
+    .getMany();
+
+  const params = new URLSearchParams();
+  for (const key of [
+    'nama',
+    'location',
+    'language',
+    'category',
+    'specialInterest',
+  ]) {
+    if (typeof filters[key] === 'string' && filters[key])
+      params.set(key, filters[key]);
+  }
+  const suffix = params.toString();
+  const pageUrl = (page) => `?page=${page}${suffix ? '&' + suffix : ''}`;
+  return { results, currentPage, totalPages, pageUrl };
+}
+
 exports.getAllMember = async (req, res) => {
   try {
     // Mengambil parameter pencarian dari query string
@@ -22,9 +52,6 @@ exports.getAllMember = async (req, res) => {
     const specialInterest = req.query.specialInterest || '';
 
     const userRepository = AppDataSource.getRepository(User);
-    const itemsPerPage = 10;
-    const currentPage = parseInt(req.query.page) || 1;
-    const offset = (currentPage - 1) * itemsPerPage;
 
     // Query Builder
     const query = userRepository
@@ -34,9 +61,7 @@ exports.getAllMember = async (req, res) => {
       .leftJoinAndSelect('product.reviews', 'reviews')
       .leftJoinAndSelect('user.languages', 'language')
       .leftJoinAndSelect('user.specialInterest', 'specialInterest')
-      .leftJoinAndSelect('user.availableAreas', 'availableAreas')
-      .skip(offset)
-      .take(itemsPerPage);
+      .leftJoinAndSelect('user.availableAreas', 'availableAreas');
 
     if (nama) {
       query.where('user.nama ILIKE :nama', { nama: `%${nama}%` });
@@ -62,8 +87,11 @@ exports.getAllMember = async (req, res) => {
       });
     }
 
-    let users = await query.getMany();
-    users = users.map((user) => {
+    const { results, currentPage, totalPages, pageUrl } = await getGuidePage(
+      query,
+      req.query,
+    );
+    const users = results.map((user) => {
       const products = user.products;
       let countReview = 0;
       const productRatings = products.map((product) => {
@@ -87,9 +115,6 @@ exports.getAllMember = async (req, res) => {
       };
     });
 
-    const totalItems = await query.getCount();
-    const totalPages = Math.ceil(totalItems / itemsPerPage);
-
     if (req.xhr || req.headers.accept.includes('json')) {
       return res.json({
         success: true,
@@ -111,6 +136,7 @@ exports.getAllMember = async (req, res) => {
       users,
       currentPage,
       totalPages,
+      pageUrl,
       nama,
       location,
       language,
@@ -155,9 +181,6 @@ exports.searchGuide = async (req, res) => {
     const specialInterest = req.query.specialInterest || '';
 
     const userRepository = AppDataSource.getRepository(User);
-    const itemsPerPage = 10;
-    const currentPage = parseInt(req.query.page) || 1;
-    const offset = (currentPage - 1) * itemsPerPage;
 
     // Query Builder
     const query = userRepository
@@ -167,9 +190,7 @@ exports.searchGuide = async (req, res) => {
       .leftJoinAndSelect('product.reviews', 'reviews')
       .leftJoinAndSelect('user.languages', 'language')
       .leftJoinAndSelect('user.specialInterest', 'specialInterest')
-      .leftJoinAndSelect('user.availableAreas', 'availableAreas')
-      .skip(offset)
-      .take(itemsPerPage);
+      .leftJoinAndSelect('user.availableAreas', 'availableAreas');
 
     if (nama) {
       query.where('user.nama ILIKE :nama', { nama: `%${nama}%` });
@@ -195,8 +216,11 @@ exports.searchGuide = async (req, res) => {
       });
     }
 
-    let users = await query.getMany();
-    users = users.map((user) => {
+    const { results, currentPage, totalPages, pageUrl } = await getGuidePage(
+      query,
+      req.query,
+    );
+    const users = results.map((user) => {
       const products = user.products;
       let countReview = 0;
       const productRatings = products.map((product) => {
@@ -220,9 +244,6 @@ exports.searchGuide = async (req, res) => {
       };
     });
 
-    const totalItems = await query.getCount();
-    const totalPages = Math.ceil(totalItems / itemsPerPage);
-
     if (req.xhr || req.headers.accept.includes('json')) {
       return res.json({
         success: true,
@@ -244,6 +265,7 @@ exports.searchGuide = async (req, res) => {
       users,
       currentPage,
       totalPages,
+      pageUrl,
       nama,
       location,
       language,

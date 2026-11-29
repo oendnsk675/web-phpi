@@ -16,6 +16,20 @@ exports.formatPhoneNumber = (phone) => {
   return cleaned;
 };
 
+exports.getWhatsAppNumber = (phone) => {
+  if (typeof phone !== 'string') return '';
+  const compact = phone.trim().replace(/[\s().-]/g, '');
+  if (!/^\+?\d+$/.test(compact)) return '';
+
+  let number;
+  if (compact.startsWith('+') || compact.startsWith('00')) {
+    number = compact.replace(/^(?:\+|00)/, '');
+  } else {
+    number = exports.formatPhoneNumber(compact.replace(/^0/, '62'));
+  }
+  return /^[1-9]\d{7,14}$/.test(number) ? number : '';
+};
+
 /**
  * Format NSK(Nomor Sertifikat Kompetensi) number to comply with the PAR-XXXXX standard
  * @param {string} nsk - NSK number

@@ -187,53 +187,7 @@
           <% }) %>
         </div>
 
-        <% const buildPageUrl = (p) => { const params = ['nama', 'location',
-        'language', 'category', 'specialInterest'] .filter(k => locals[k])
-        .map(k => k + '=' + encodeURIComponent(locals[k])) .join('&'); return
-        '?page=' + p + (params ? '&' + params : ''); }; const winSize = 2; let
-        startPage = Math.max(1, currentPage - winSize); let endPage =
-        Math.min(totalPages, currentPage + winSize); if (endPage - startPage <
-        4) { if (startPage === 1) endPage = Math.min(5, totalPages); else
-        startPage = Math.max(1, totalPages - 4); } %>
-        <div class="pagination-wrapper">
-          <ul class="pg-pagination">
-            <% if (currentPage != 1) { %>
-            <li>
-              <a
-                href="<%= buildPageUrl(currentPage - 1) %>"
-                aria-label="Previous"
-                ><i class="ti-angle-left"></i
-              ></a>
-            </li>
-            <% } %>
-            <% if (startPage > 1) { %>
-            <li><a href="<%= buildPageUrl(1) %>">1</a></li>
-            <% if (startPage > 2) { %>
-            <li><span>...</span></li>
-            <% } %>
-            <% } %>
-            <% for (let i = startPage; i <= endPage; i++) { %>
-            <li class="<%= currentPage === i ? 'active' : '' %>">
-              <a href="<%= buildPageUrl(i) %>"><%= i %></a>
-            </li>
-            <% } %>
-            <% if (endPage < totalPages) { %>
-            <% if (endPage < totalPages - 1) { %>
-            <li><span>...</span></li>
-            <% } %>
-            <li>
-              <a href="<%= buildPageUrl(totalPages) %>"><%= totalPages %></a>
-            </li>
-            <% } %>
-            <% if (currentPage < totalPages) { %>
-            <li>
-              <a href="<%= buildPageUrl(currentPage + 1) %>" aria-label="Next"
-                ><i class="ti-angle-right"></i
-              ></a>
-            </li>
-            <% } %>
-          </ul>
-        </div>
+        <%- include('../components/partials/guide-pagination') %>
       </div>
     </div>
   </section>

@@ -82,17 +82,26 @@
                 </div>
               </div>
 
-              <form action="" method="post" class="user-info-container p-0">
+              <% if (product.user.whatsAppNumber) { %>
+              <form
+                action="https://wa.me/<%= product.user.whatsAppNumber %>"
+                method="get"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="user-info-container p-0"
+              >
                 <div class="form-group mt-2">
+                  <label for="date">Preferred tour date (optional)</label>
                   <input
                     type="date"
                     class="form-control"
-                    name="date"
+                    name="text"
                     id="date"
                   />
                 </div>
 
                 <button
+                  type="submit"
                   class="theme-btn-sm whatsapp-btn w-100 d-flex align-items-center justify-content-center gap-2"
                 >
                   <i class="fa fa-whatsapp" aria-hidden="true"></i>
@@ -102,6 +111,11 @@
                   >
                 </button>
               </form>
+              <% } else { %>
+              <p class="mt-2">
+                WhatsApp contact is unavailable for this guide.
+              </p>
+              <% } %>
             </div>
           </div>
           <!-- end product details -->
