@@ -28,6 +28,10 @@ const Post = new EntitySchema({
       type: 'boolean',
       default: false,
     },
+    showOnHomepage: {
+      type: 'boolean',
+      default: true,
+    },
     authorId: {
       type: 'int',
       nullable: false,

@@ -11,11 +11,6 @@
           pramuwisata untuk menghadirkan perjalanan yang aman, berpengetahuan,
           dan berakar pada cerita lokal.
         </p>
-        <div class="phpi-footer-social">
-          <a href="#" aria-label="Facebook"><i class="ti-facebook"></i></a>
-          <a href="#" aria-label="Instagram"><i class="ti-instagram"></i></a>
-          <a href="#" aria-label="YouTube"><i class="ti-youtube"></i></a>
-        </div>
       </div>
 
       <div class="phpi-footer-col">
@@ -36,18 +31,31 @@
         <a href="/products">Produk Wisata</a>
       </div>
 
-      <div class="phpi-footer-col phpi-footer-newsletter">
+      <div class="phpi-footer-col phpi-footer-newsletter" id="newsletter">
         <h3>Newsletter</h3>
         <p>
           Dapatkan kabar terbaru seputar pramuwisata, kegiatan, dan informasi
           keanggotaan PHPI.
         </p>
-        <form>
-          <input type="email" placeholder="Email Address" aria-label="Email" />
-          <button type="submit" aria-label="Subscribe">
+        <form method="post" action="/newsletter/subscribe">
+          <input
+            type="email"
+            name="email"
+            placeholder="Alamat email"
+            aria-label="Alamat email"
+            autocomplete="email"
+            maxlength="254"
+            required
+          />
+          <button type="submit" aria-label="Berlangganan newsletter">
             <i class="fi flaticon-send"></i>
           </button>
         </form>
+        <% if (messages.newsletterSuccess) { %>
+        <p role="status"><%= messages.newsletterSuccess[0] %></p>
+        <% } else if (messages.newsletterError) { %>
+        <p role="alert"><%= messages.newsletterError[0] %></p>
+        <% } %>
       </div>
     </div>
 

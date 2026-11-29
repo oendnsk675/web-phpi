@@ -12,6 +12,10 @@ const Product = new EntitySchema({
     name: {
       type: 'varchar',
     },
+    showOnHomepage: {
+      type: 'boolean',
+      default: true,
+    },
     description: {
       type: 'text',
       nullable: true,

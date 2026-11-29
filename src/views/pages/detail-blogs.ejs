@@ -80,7 +80,10 @@
 
             <div class="author-box">
               <div class="author-avatar">
-                <img src="<%= post.author.photo %>" alt />
+                <img
+                  src="<%= post.authorPhoto || '/assets/images/user.png' %>"
+                  alt=""
+                />
               </div>
               <div class="author-content">
                 <a href="#" class="author-name"
@@ -117,7 +120,10 @@
                     <div id="comment-container">
                       <div class="comment-theme">
                         <div class="comment-image">
-                          <img src="<%= comment.user.photo %>" alt />
+                          <img
+                            src="<%= comment.userPhoto || '/assets/images/user.png' %>"
+                            alt=""
+                          />
                         </div>
                       </div>
                       <div class="comment-main-area">

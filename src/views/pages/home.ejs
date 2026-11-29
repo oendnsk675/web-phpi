@@ -21,7 +21,9 @@
   <!-- end wpo-portfolio-section -->
 
   <!-- start of wpo-services-section -->
+  <% if (products.length) { %>
   <%- include('../components/partials/home/products') %>
+  <% } %>
   <!-- end of wpo-services-section -->
 
   <!-- start wpo-team-section -->
@@ -29,7 +31,9 @@
   <!-- end wpo-team-section -->
 
   <!-- start wpo-blog-section -->
+  <% if (posts.length) { %>
   <%- include('../components/partials/home/blog') %>
+  <% } %>
   <!-- end wpo-blog-section -->
 
   <!-- start wpo-partners-section -->

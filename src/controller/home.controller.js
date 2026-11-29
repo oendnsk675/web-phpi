@@ -1,4 +1,3 @@
-const { Like } = require('typeorm');
 const AppDataSource = require('../configs/ormconfig');
 const Product = require('../models/Product');
 const { getProductBannerPaths } = require('../utils/uploadImages');
@@ -10,15 +9,16 @@ exports.getAll = async (req, res) => {
   try {
     const productRepository = AppDataSource.getRepository(Product);
     const products = await productRepository.find({
+      where: { showOnHomepage: true },
       order: {
         updatedAt: 'DESC',
       },
       relations: ['banners', 'category'],
-      take: 9,
+      take: 4,
     });
 
     const posts = await AppDataSource.getRepository(Post).find({
-      where: { published: true },
+      where: { published: true, showOnHomepage: true },
       order: { createdAt: 'DESC' },
       take: 4,
     });
@@ -41,7 +41,7 @@ exports.getAll = async (req, res) => {
         title:
           post.title.length > 30 ? `${post.title.slice(0, 30)}...` : post.title,
         summary:
-          post.summary.length > 100
+          post.summary?.length > 100
             ? `${post.summary.slice(0, 100)}...`
             : post.summary,
         createdAt: post.createdAt.toLocaleDateString('id-ID', {

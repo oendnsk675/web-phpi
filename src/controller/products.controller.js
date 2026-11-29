@@ -241,36 +241,38 @@ exports.getDetail = async (req, res) => {
 
 exports.productSearch = async (req, res) => {
   try {
-    const start = parseInt(req.query.page) - 1 || 0;
-    const length = req.query.length || 9;
-    const skip = start * length;
-    const page = start + 1;
-    const searchValue = req.query.search || '';
-
     const productRepository = AppDataSource.getRepository(Product);
-
-    const totalRecords = await productRepository.count();
-    console.log({ searchValue });
+    const searchValue =
+      typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const where = searchValue
+      ? { location: { name: ILike(`%${searchValue}%`) } }
+      : {};
+    const count = await productRepository.count({ where });
+    const requestedLength = Number(req.query.length);
+    const length =
+      Number.isSafeInteger(requestedLength) && requestedLength > 0
+        ? requestedLength
+        : 9;
+    const totalPages = Math.ceil(count / length);
+    const requestedPage = Number(req.query.page);
+    const currentPage =
+      Number.isSafeInteger(requestedPage) && requestedPage > 0
+        ? Math.min(requestedPage, totalPages || 1)
+        : 1;
 
     const products = await productRepository.find({
       relations: ['banners', 'category', 'location'],
-      where: {
-        location: {
-          name: ILike(`%${searchValue}%`),
-        },
-      },
-      order: {
-        updatedAt: 'DESC',
-      },
-      skip,
+      where,
+      order: { updatedAt: 'DESC', id: 'DESC' },
+      skip: (currentPage - 1) * length,
       take: length,
     });
 
     if (req.xhr) {
       return res.json({
         draw: req.query.draw,
-        recordsTotal: totalRecords,
-        recordsFiltered: totalRecords,
+        recordsTotal: searchValue ? await productRepository.count() : count,
+        recordsFiltered: count,
         data: products.map((product) => ({
           id: product.id,
           name: product.name,
@@ -282,6 +284,7 @@ exports.productSearch = async (req, res) => {
     } else {
       return res.render('pages/searchProduct', {
         title: 'List Products',
+        searchValue,
         products: await Promise.all(
           products.map(async (product) => ({
             id: product.id,
@@ -294,11 +297,13 @@ exports.productSearch = async (req, res) => {
             banners: await getProductBannerPaths(product.banners),
           })),
         ),
-        page,
-        limit: length,
-        total: totalRecords,
-        totalPage: Math.ceil(totalRecords / length),
-        isFirstPage: page == 1,
+        currentPage,
+        totalPages,
+        pageUrl: (page) => {
+          const params = new URLSearchParams({ search: searchValue, page });
+          if (length !== 9) params.set('length', length);
+          return `/products/search?${params}`;
+        },
       });
     }
   } catch (error) {

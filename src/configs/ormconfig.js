@@ -2,6 +2,8 @@ require('dotenv').config();
 const { DataSource } = require('typeorm');
 const AddNoKTPandNIPatUserTable1753880113435 = require('../migrations/1753880113435-AddNoKTPandNIPatUserTable');
 const AddColumnsProvinceCodeAndKabKotaCodeAtUserTable1753881394840 = require('../migrations/1753881394840-AddColumnsProvinceCodeAndKabKotaCodeAtUserTable');
+const CreateNewsletterSubscribers1795900000000 = require('../migrations/1795900000000-CreateNewsletterSubscribers');
+const HomepageVisibility1795900100000 = require('../migrations/1795900100000-HomepageVisibility');
 
 const AppDataSource = new DataSource({
   type: 'postgres',
@@ -27,10 +29,13 @@ const AppDataSource = new DataSource({
     require('../models/Post'),
     require('../models/Tag'),
     require('../models/Comment'),
+    require('../models/NewsletterSubscriber'),
   ],
   migrations: [
     AddNoKTPandNIPatUserTable1753880113435,
     AddColumnsProvinceCodeAndKabKotaCodeAtUserTable1753881394840,
+    CreateNewsletterSubscribers1795900000000,
+    HomepageVisibility1795900100000,
   ],
   subscribers: [],
 });

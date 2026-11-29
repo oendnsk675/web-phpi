@@ -1,6 +1,8 @@
 <% const startPage = Math.max(1, Math.min(currentPage - 2, totalPages - 4)); %>
 <% const endPage = Math.min(totalPages, startPage + 4); %>
-<div class="pagination-wrapper">
+<div
+  class="pagination-wrapper<%= locals.centerPagination ? ' pagination-wrapper-center' : '' %>"
+>
   <ul class="pg-pagination">
     <% if (currentPage != 1) { %>
     <li>

@@ -115,7 +115,7 @@ exports.getAllMember = async (req, res) => {
       };
     });
 
-    if (req.xhr || req.headers.accept.includes('json')) {
+    if (req.xhr || req.headers.accept?.includes('json')) {
       return res.json({
         success: true,
         users,
@@ -244,7 +244,17 @@ exports.searchGuide = async (req, res) => {
       };
     });
 
-    if (req.xhr || req.headers.accept.includes('json')) {
+    if (req.xhr && req.accepts(['json', 'html']) === 'html') {
+      return res.render('components/partials/guide-results', {
+        layout: false,
+        users,
+        currentPage,
+        totalPages,
+        pageUrl,
+      });
+    }
+
+    if (req.xhr || req.headers.accept?.includes('json')) {
       return res.json({
         success: true,
         users,
@@ -278,7 +288,7 @@ exports.searchGuide = async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching users:', error);
-    if (req.xhr || req.headers.accept.includes('json')) {
+    if (req.xhr || req.headers.accept?.includes('json')) {
       return res
         .status(500)
         .json({ success: false, message: 'Internal Server Error' });

@@ -3,6 +3,7 @@ const AppDataSource = require('../configs/ormconfig');
 const Post = require('../models/Post');
 const Tag = require('../models/Tag');
 const Comment = require('../models/Comment');
+const { getGuidePhotoPath } = require('../utils/uploadImages');
 
 require('dotenv').config();
 
@@ -123,6 +124,7 @@ exports.getDetail = async (req, res) => {
       title: 'Blog',
       post: {
         ...post,
+        authorPhoto: await getGuidePhotoPath(post.author.photo),
         thumbnail: `${process.env.APP_URL}${post.thumbnail}`,
         title:
           post.title.length > 30 ? `${post.title.slice(0, 30)}...` : post.title,
@@ -147,25 +149,28 @@ exports.getDetail = async (req, res) => {
           year: 'numeric',
         }),
       })),
-      comments: comments.map((comment) => ({
-        ...comment,
-        createdAt:
-          comment.createdAt
-            .toLocaleString('id-ID', {
-              month: 'short',
-              day: '2-digit',
-              year: 'numeric',
-            })
-            .replace(',', '') +
-          ' at ' +
-          comment.createdAt
-            .toLocaleString('id-ID', {
-              hour: 'numeric',
-              minute: '2-digit',
-              hour12: true,
-            })
-            .split(', '),
-      })),
+      comments: await Promise.all(
+        comments.map(async (comment) => ({
+          ...comment,
+          userPhoto: await getGuidePhotoPath(comment.user?.photo),
+          createdAt:
+            comment.createdAt
+              .toLocaleString('id-ID', {
+                month: 'short',
+                day: '2-digit',
+                year: 'numeric',
+              })
+              .replace(',', '') +
+            ' at ' +
+            comment.createdAt
+              .toLocaleString('id-ID', {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true,
+              })
+              .split(', '),
+        })),
+      ),
       commentCount,
     });
   } catch (error) {

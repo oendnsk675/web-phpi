@@ -143,51 +143,8 @@
         </form>
       </div>
       <!-- content -->
-      <div class="h-fit">
-        <div id="guide-list" class="guide-container gx-5">
-          <% users.forEach(user => { %>
-          <a href="/profile/<%= user.id %>" class="guide-item">
-            <!-- image -->
-            <div class="img-holder">
-              <img
-                src="<%= user.photo || '/assets/images/user.png' %>"
-                alt="guide image"
-                onerror="this.onerror=null;this.src='/assets/images/user.png'"
-              />
-            </div>
-            <!-- body -->
-            <div class="guide-body">
-              <div class="guide-name"><%= user.nama %></div>
-              <div class="rating">
-                <div class="star">
-                  <% for( let index = 0; index < user.avgRating; index++ ) { %>
-                  <i class="fa fa-star" aria-hidden="true"></i>
-                  <% } %>
-                  <% for( let index = user.avgRating; index < 5; index++ ) { %>
-                  <i class="fa fa-star-o" aria-hidden="true"></i>
-                  <% } %>
-                </div>
-                <span class="rating-metric"><%= user.avgRating %>/5</span>
-              </div>
-              <span class="review-count">(<%= user.countReview %> Review)</span>
-              <div class="d-flex gap-2 align-items-center">
-                <% let badgeLength = user.availableAreas.length %> <%
-                user.availableAreas.splice(0, 3).forEach(area => { %>
-                <div class="badge"><%= area.name %></div>
-                <% }) %>
-                <% if (badgeLength > 3) { %>
-                <div class="badge">...</div>
-                <% } %>
-              </div>
-              <div class="description">
-                <p><%= user.description %></p>
-              </div>
-            </div>
-          </a>
-          <% }) %>
-        </div>
-
-        <%- include('../components/partials/guide-pagination') %>
+      <div class="h-fit" id="guide-results">
+        <%- include('../components/partials/guide-results') %>
       </div>
     </div>
   </section>

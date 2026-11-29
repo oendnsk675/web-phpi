@@ -2078,39 +2078,33 @@
   let typingTimer;
   const doneTypingInterval = 500;
 
-  $('#filter-2').on(
-    'input change',
-    'input, .custom-select-guide .option',
-    function () {
-      clearTimeout(typingTimer);
+  let guideRequest;
 
-      typingTimer = setTimeout(function () {
-        let formData = $('#filter-2').serialize(); // Ambil semua data form
+  $('#filter-2').on('input change', 'input', function () {
+    const form = this.form;
+    clearTimeout(typingTimer);
+    if (guideRequest) guideRequest.abort();
 
-        $('#guide-list').html('<p class="loading">Loading...</p>');
+    typingTimer = setTimeout(function () {
+      const filters = $(form).serialize();
+      $('#guide-results').html(
+        '<p class="text-center" role="status">Loading...</p>',
+      );
 
-        $.ajax({
-          url: '/search/guide',
-          method: 'GET',
-          data: formData,
-          success: function (response) {
-            console.log('Data fetched successfully', response);
-
-            if (response.users && response.users.length > 0) {
-              updateGuideList(response.users);
-            } else {
-              $('#guide-list').html(
-                '<p class="not-found">Tidak ada hasil ditemukan.</p>',
-              );
-            }
-          },
-          error: function (xhr, status, error) {
-            console.error('Error fetching data', error);
-          },
+      guideRequest = $.ajax({
+        url: form.action,
+        data: filters,
+        dataType: 'html',
+      })
+        .done(function (html) {
+          $('#guide-results').html(html);
+        })
+        .fail(function (xhr, status) {
+          if (status !== 'abort')
+            window.location.assign(form.action + '?' + filters);
         });
-      }, doneTypingInterval);
-    },
-  );
+    }, doneTypingInterval);
+  });
 
   $('#filter-blog').on('input change', 'input, select', function () {
     clearTimeout(typingTimer);
@@ -2152,7 +2146,7 @@
   });
 
   $(document).on('click', '.custom-select-guide .option', function () {
-    let value = $(this).text();
+    let value = $(this).attr('value');
     let container = $(this).closest('.custom-select-guide');
 
     // Update tampilan
@@ -2172,49 +2166,6 @@
       $('.options-container').hide();
     }
   });
-
-  function updateGuideList(users) {
-    let guideHTML = '';
-
-    users.forEach((user) => {
-      let stars = '';
-      for (let i = 0; i < Math.floor(user.avgRating); i++) {
-        stars += '<i class="fa fa-star" aria-hidden="true"></i>';
-      }
-      for (let i = Math.floor(user.avgRating); i < 5; i++) {
-        stars += '<i class="fa fa-star-o" aria-hidden="true"></i>';
-      }
-
-      let badges = user.availableAreas
-        .slice(0, 3)
-        .map((area) => `<div class="badge">${area.name}</div>`)
-        .join('');
-      if (user.availableAreas.length > 3) {
-        badges += '<div class="badge">...</div>';
-      }
-
-      guideHTML += `
-            <a href="/profile/${user.id}" class="guide-item">
-                <div class="img-holder">
-                    <img src="${user.photo || '/assets/images/user.png'}" alt="guide image" onerror="this.onerror=null;this.src='/assets/images/user.png'" />
-                </div>
-                <div class="guide-body">
-                    <div class="guide-name">${user.nama}</div>
-                    <div class="rating">
-                        <div class="star">${stars}</div>
-                        <span class="rating-metric">${user.avgRating}/5</span>
-                    </div>
-                    <span class="review-count">(${user.countReview} Review)</span>
-                    <div class="d-flex gap-2 align-items-center">${badges}</div>
-                    <div class="description">
-                        <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Quisquam, quae.</p>
-                    </div>
-                </div>
-            </a>`;
-    });
-
-    $('#guide-list').html(guideHTML);
-  }
 
   function updateBlogList(blogs) {
     let guideHTML = '';
