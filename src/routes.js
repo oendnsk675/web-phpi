@@ -5,6 +5,7 @@ const {
   create,
   save,
   profile,
+  getMemberCard,
   edit,
   update,
   verify,
@@ -18,6 +19,7 @@ const {
   create: createProduct,
   save: saveProduct,
   edit: editProduct,
+  checkProductOwner,
   update: updateProduct,
   delete: deleteProduct,
 } = require('./controller/admin/products.controller');
@@ -45,7 +47,10 @@ const {
   findYourGuide,
   searchGuide,
 } = require('./controller/members.controller');
-const { checkAuthorization } = require('./middlewares/authorization');
+const {
+  checkAuthorization,
+  checkMemberAccess,
+} = require('./middlewares/authorization');
 const { multerErrorHandler } = require('./middlewares/multerError');
 
 const apiRoutes = require('./routes/api/index');
@@ -106,18 +111,25 @@ module.exports = (app) => {
   app.get('/panel/dashboard', checkAuth, checkAuthorization, getAllDashboard);
 
   app.get('/panel/profile', checkAuth, profile);
+  app.get('/panel/profile/card', checkAuth, getMemberCard);
 
   app.get('/panel/members', checkAuth, checkAuthorization, getAll);
   app.get('/panel/members/create', checkAuth, checkAuthorization, create);
   app.get('/panel/members/edit/:id', checkAuth, checkAuthorization, edit);
-  app.get('/panel/members/verify/:id', checkAuth, checkAuthorization, verify);
-  app.get('/panel/members/suspend/:id', checkAuth, checkAuthorization, suspend);
+  app.post('/panel/members/verify/:id', checkAuth, checkAuthorization, verify);
+  app.post(
+    '/panel/members/suspend/:id',
+    checkAuth,
+    checkAuthorization,
+    suspend,
+  );
   app.get('/panel/members/delete/:id', checkAuth, checkAuthorization, doDelete);
-  app.post('/panel/members/save', checkAuth, save);
-  app.post('/panel/members/update/:id', checkAuth, update);
+  app.post('/panel/members/save', checkAuth, checkAuthorization, save);
+  app.post('/panel/members/update/:id', checkAuth, checkMemberAccess, update);
   app.post(
     '/panel/members/update-personal-profile/:id',
     checkAuth,
+    checkMemberAccess,
     upload.single('photo'),
     updatePersonalProfile,
   );
@@ -141,8 +153,13 @@ module.exports = (app) => {
     checkAuthorization,
     deleteCategory,
   );
-  app.post('/panel/category/save', checkAuth, saveCategory);
-  app.post('/panel/category/update/:id', checkAuth, updateCategory);
+  app.post('/panel/category/save', checkAuth, checkAuthorization, saveCategory);
+  app.post(
+    '/panel/category/update/:id',
+    checkAuth,
+    checkAuthorization,
+    updateCategory,
+  );
 
   app.use('/panel/location', panelLocationRoutes);
 
@@ -160,17 +177,23 @@ module.exports = (app) => {
   app.post(
     '/panel/products/update/:id',
     checkAuth,
+    checkProductOwner,
     upload.array('banners', 5),
     multerErrorHandler,
     updateProduct,
   );
 
-  app.get('/panel/manage/card-member', checkAuth, (req, res) => {
-    return res.render('pages/panel/manage-card-member', {
-      layout: 'layouts/dashboard',
-      title: 'Manage Card Member',
-    });
-  });
+  app.get(
+    '/panel/manage/card-member',
+    checkAuth,
+    checkAuthorization,
+    (req, res) => {
+      return res.render('pages/panel/manage-card-member', {
+        layout: 'layouts/dashboard',
+        title: 'Manage Card Member',
+      });
+    },
+  );
 
   app.get('/history', (req, res) => {
     return res.render('pages/history', {

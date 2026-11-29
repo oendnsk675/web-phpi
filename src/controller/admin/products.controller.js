@@ -1,10 +1,10 @@
 const { Like } = require('typeorm');
+const { unlink } = require('node:fs/promises');
 const AppDataSource = require('../../configs/ormconfig');
 const Banner = require('../../models/Banner');
 const { getProductBannerPaths } = require('../../utils/uploadImages');
 const Category = require('../../models/Category');
 const Product = require('../../models/Product');
-const User = require('../../models/User');
 const ProductService = require('../../models/ProductServices');
 const Itinerary = require('../../models/Itinerary');
 const ProductLocation = require('../../models/ProductLocation');
@@ -71,7 +71,9 @@ exports.create = async (req, res) => {
       AppDataSource.getRepository(ProductService);
     const locationsRepository = AppDataSource.getRepository(ProductLocation);
     const categories = await categoryRepository.find();
-    const productServices = await productServiceRepository.find();
+    const productServices = await productServiceRepository.find({
+      where: { product: { userId: req.session.user.id } },
+    });
     const locations = await locationsRepository.find();
 
     return res.render('pages/panel/products/create', {
@@ -89,314 +91,197 @@ exports.create = async (req, res) => {
   }
 };
 
-exports.save = async (req, res) => {
+function productId(value) {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : null;
+}
+
+function ownedProduct(req) {
+  return { id: productId(req.params.id), userId: req.session.user.id };
+}
+
+exports.checkProductOwner = async (req, res, next) => {
   try {
-    const { id } = req.session.user;
-    let payload = req.body;
-    const files = req.files;
-    let { inclusions, exclusions } = payload;
-
-    inclusions = inclusions
-      ? Array.isArray(inclusions)
-        ? inclusions
-        : [inclusions]
-      : [];
-    exclusions = exclusions
-      ? Array.isArray(exclusions)
-        ? exclusions
-        : [exclusions]
-      : [];
-
-    delete payload.inclusions;
-    delete payload.exclusions;
-
-    const user = await AppDataSource.getRepository(User).findOneBy({ id });
-    payload.user = user;
-
-    if (payload.category) {
-      payload.category = await AppDataSource.getRepository(Category).findOneBy({
-        id: payload.category,
-      });
+    const where = ownedProduct(req);
+    if (
+      !where.id ||
+      !(await AppDataSource.getRepository(Product).existsBy(where))
+    ) {
+      return res.sendStatus(404);
     }
-
-    if (payload.location) {
-      payload.location = await AppDataSource.getRepository(Category).findOneBy({
-        id: payload.location,
-      });
-    }
-
-    // Simpan product terlebih dahulu
-    payload.status = 'active';
-    const productRepository = AppDataSource.getRepository(Product);
-    const savedProduct = await productRepository.save(payload);
-
-    const productServiceRepository =
-      AppDataSource.getRepository(ProductService);
-    const servicesToInsert = [];
-
-    // Handle inclusions
-    if (inclusions.length > 0) {
-      inclusions.forEach((name) => {
-        servicesToInsert.push({
-          name,
-          type: 'inclusive',
-          product: savedProduct,
-        });
-      });
-    }
-
-    // Handle exclusions
-    if (exclusions.length > 0) {
-      exclusions.forEach((name) => {
-        servicesToInsert.push({
-          name,
-          type: 'exclusive',
-          product: savedProduct,
-        });
-      });
-    }
-
-    if (servicesToInsert.length > 0) {
-      await productServiceRepository.save(servicesToInsert);
-    }
-
-    // Jika ada files (banner), simpan setelah product
-    if (files && files.length > 0) {
-      const bannerRepository = AppDataSource.getRepository(Banner);
-
-      await Promise.all(
-        files.map(async (file) => {
-          const imagePath = `/uploads/photos/${file.filename}`;
-          const banner = bannerRepository.create({
-            path: imagePath,
-            product: savedProduct,
-          });
-          return await bannerRepository.save(banner);
-        }),
-      );
-    }
-
-    // Handle itineraries if provided
-    if (payload.itineraries && Array.isArray(payload.itineraries)) {
-      const itineraryRepository = AppDataSource.getRepository(Itinerary);
-      const itinerariesToInsert = payload.itineraries.map(
-        (itineraryData, index) => ({
-          title: itineraryData.title,
-          description: itineraryData.description,
-          time: itineraryData.time,
-          product: savedProduct,
-        }),
-      );
-
-      if (itinerariesToInsert.length > 0) {
-        await itineraryRepository.save(itinerariesToInsert);
-      }
-    }
-
-    req.flash('successMessage', 'Data berhasil disimpan');
-    return res.redirect('/panel/products');
+    return next();
   } catch (error) {
-    console.log(error);
-    req.flash('errorMessage', 'Terjadi kesalahan');
-    return res.redirect('/panel/products/create');
+    return next(error);
   }
 };
 
 exports.edit = async (req, res) => {
   try {
-    const id = req.params.id;
-    const productRepository = AppDataSource.getRepository(Product);
-    const productServiceRepository =
-      AppDataSource.getRepository(ProductService);
-    const product = await productRepository
-      .findOne({
-        where: { id },
-        relations: [
-          'banners',
-          'category',
-          'productServices',
-          'itineraries',
-          'location',
-        ],
-      })
-      .then(async (product) => {
-        return {
-          ...product,
-          banners: await getProductBannerPaths(product.banners),
-        };
-      });
-    const categoryRepository = AppDataSource.getRepository(Category);
-    const categories = await categoryRepository.find();
-    const locations = await AppDataSource.getRepository(ProductLocation).find();
-    const productServices = await productServiceRepository.find({
-      where: { productId: product.id },
+    const where = ownedProduct(req);
+    if (!where.id) return res.sendStatus(404);
+    const product = await AppDataSource.getRepository(Product).findOne({
+      where,
+      relations: [
+        'banners',
+        'category',
+        'productServices',
+        'itineraries',
+        'location',
+      ],
     });
+    if (!product) return res.sendStatus(404);
+    const categories = await AppDataSource.getRepository(Category).find();
+    const locations = await AppDataSource.getRepository(ProductLocation).find();
 
     return res.render('pages/panel/products/create', {
       layout: 'layouts/dashboard',
       title: 'Products',
-      product,
+      product: {
+        ...product,
+        banners: await getProductBannerPaths(product.banners),
+      },
       type: 'edit',
       categories,
-      productServices,
+      productServices: product.productServices,
       locations,
     });
   } catch (error) {
-    console.log(error);
     return res.status(500).send('Error fetching products');
   }
 };
 
-exports.update = async (req, res) => {
-  const queryRunner = AppDataSource.createQueryRunner();
-  await queryRunner.startTransaction();
-  const files = req.files;
+function formProduct(body) {
+  const fields = {};
+  for (const key of [
+    'name',
+    'price',
+    'description',
+    'serviceTime',
+    'capacity',
+    'importantInformation',
+  ]) {
+    if (typeof body[key] === 'string' || typeof body[key] === 'number')
+      fields[key] = body[key];
+  }
+  for (const key of ['category', 'location']) {
+    if (body[key] === undefined) continue;
+    const id = productId(body[key]);
+    if (!id) throw new Error('Pilihan produk tidak valid');
+    fields[key] = { id };
+  }
+  return fields;
+}
 
+function serviceNames(value) {
+  const names = Array.isArray(value) ? value : [value];
+  return names.filter((name) => typeof name === 'string' && name.trim());
+}
+
+async function discardBanners(files = []) {
+  for (const file of files) {
+    try {
+      await unlink(file.path);
+    } catch (error) {
+      if (error.code !== 'ENOENT')
+        console.error('Gagal membersihkan banner', error.code);
+    }
+  }
+}
+
+async function saveProduct(req, res) {
+  const editing = req.params.id !== undefined;
+  let saved;
   try {
-    const payload = req.body;
-    const { id } = req.params;
-    let { inclusions, exclusions, itineraries } = payload;
+    saved = await AppDataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(Product);
+      let product = { userId: req.session.user.id };
+      if (editing) {
+        const where = ownedProduct(req);
+        if (!where.id) return false;
+        product = await repository.findOne({
+          where,
+          select: { id: true },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!product) return false;
+      }
+      Object.assign(product, formProduct(req.body));
+      const { id } = await repository.save(product);
 
-    inclusions = inclusions
-      ? Array.isArray(inclusions)
-        ? inclusions
-        : [inclusions]
-      : [];
-    exclusions = exclusions
-      ? Array.isArray(exclusions)
-        ? exclusions
-        : [exclusions]
-      : [];
-
-    delete payload.inclusions;
-    delete payload.exclusions;
-    delete payload.itineraries;
-
-    if (payload.category) {
-      payload.category = await AppDataSource.getRepository(Category).findOneBy({
-        id: payload.category,
-      });
-    }
-
-    if (payload.location) {
-      payload.location = await AppDataSource.getRepository(Category).findOneBy({
-        id: payload.location,
-      });
-    }
-
-    const productRepository = queryRunner.manager.getRepository(Product);
-    const productServiceRepository =
-      queryRunner.manager.getRepository(ProductService);
-
-    // Update data product
-    await productRepository.update(id, payload);
-    const product = await productRepository.findOneBy({ id });
-
-    // Hapus semua productServices terkait sebelum memasukkan yang baru
-    await productServiceRepository.delete({ product: { id } });
-
-    const servicesToInsert = [];
-
-    // Handle inclusions
-    if (inclusions.length > 0) {
-      inclusions.forEach((name) => {
-        servicesToInsert.push({
+      const services = manager.getRepository(ProductService);
+      if (editing) await services.delete({ productId: id });
+      await services.save([
+        ...serviceNames(req.body.inclusions).map((name) => ({
           name,
           type: 'inclusive',
-          product,
-        });
-      });
-    }
-
-    // Handle exclusions
-    if (exclusions.length > 0) {
-      exclusions.forEach((name) => {
-        servicesToInsert.push({
+          productId: id,
+        })),
+        ...serviceNames(req.body.exclusions).map((name) => ({
           name,
           type: 'exclusive',
-          product,
-        });
-      });
-    }
+          productId: id,
+        })),
+      ]);
 
-    if (servicesToInsert.length > 0) {
-      await productServiceRepository.save(servicesToInsert);
-    }
-
-    // Jika ada files (banner), update banner
-    if (files && files.length > 0) {
-      const bannerRepository = queryRunner.manager.getRepository(Banner);
-
-      await bannerRepository.delete({ product });
-
-      await Promise.all(
-        files.map(async (file) => {
-          const imagePath = `/uploads/photos/${file.filename}`;
-          const banner = bannerRepository.create({
-            path: imagePath,
-            product,
-          });
-          return await bannerRepository.save(banner);
-        }),
-      );
-    }
-
-    if (itineraries && Array.isArray(itineraries)) {
-      // Menggunakan repository untuk Itinerary
-      const itineraryRepository = queryRunner.manager.getRepository(Itinerary);
-
-      // Menghapus itineraries yang ada sebelum menambahkan yang baru
-      await itineraryRepository.delete({ product: { id } });
-
-      const itinerariesToInsert = itineraries.map((itineraryData) => ({
-        title: itineraryData.title,
-        description: itineraryData.description,
-        time: itineraryData.time,
-        product, // Referensi ke produk yang diperbarui
-      }));
-
-      // Menyimpan itineraries yang baru
-      if (itinerariesToInsert.length > 0) {
-        await itineraryRepository.save(itinerariesToInsert);
+      if (req.files?.length) {
+        const banners = manager.getRepository(Banner);
+        if (editing) await banners.delete({ productId: id });
+        await banners.save(
+          req.files.map((file) => ({
+            path: '/uploads/photos/' + file.filename,
+            productId: id,
+          })),
+        );
       }
-    }
 
-    await queryRunner.commitTransaction();
-
-    req.flash('successMessage', 'Data berhasil di edit');
-    return res.redirect('/panel/products');
+      if (Array.isArray(req.body.itineraries)) {
+        const itineraries = manager.getRepository(Itinerary);
+        if (editing) await itineraries.delete({ productId: id });
+        await itineraries.save(
+          req.body.itineraries.map(({ title, description, time }) => ({
+            title,
+            description,
+            time,
+            productId: id,
+          })),
+        );
+      }
+      return true;
+    });
   } catch (error) {
-    await queryRunner.rollbackTransaction();
-    console.log(error);
+    await discardBanners(req.files);
+    console.error('Gagal menyimpan produk', error.code || error.name);
     req.flash('errorMessage', 'Terjadi kesalahan');
-    return res.redirect('/panel/products/create');
-  } finally {
-    await queryRunner.release();
+    return res.redirect(
+      editing
+        ? '/panel/products/edit/' + req.params.id
+        : '/panel/products/create',
+    );
   }
-};
+  if (!saved) {
+    await discardBanners(req.files);
+    return res.sendStatus(404);
+  }
+  req.flash(
+    'successMessage',
+    editing ? 'Data berhasil di edit' : 'Data berhasil disimpan',
+  );
+  return res.redirect('/panel/products');
+}
+
+exports.save = saveProduct;
+exports.update = saveProduct;
 
 exports.delete = async (req, res) => {
-  const queryRunner = AppDataSource.createQueryRunner(); // Membuat query runner untuk transaksi
-  await queryRunner.startTransaction(); // Mulai transaksi
-
   try {
-    const { id } = req.params;
-    const productRepository = queryRunner.manager.getRepository(Product);
-
-    await productRepository.delete(id);
-
-    await queryRunner.commitTransaction(); // Commit transaksi
-
+    const where = ownedProduct(req);
+    if (!where.id) return res.sendStatus(404);
+    const result = await AppDataSource.getRepository(Product).delete(where);
+    if (!result.affected) return res.sendStatus(404);
     req.flash('successMessage', 'Data berhasil dihapus');
-
-    return res.redirect('/panel/products');
   } catch (error) {
-    await queryRunner.rollbackTransaction(); // Rollback transaksi jika ada error
-    console.log(error);
+    console.error('Gagal menghapus produk', error.code || error.name);
     req.flash('errorMessage', 'Terjadi kesalahan');
-
-    return res.redirect('/panel/products');
-  } finally {
-    await queryRunner.release(); // Pastikan query runner dilepas
   }
+  return res.redirect('/panel/products');
 };

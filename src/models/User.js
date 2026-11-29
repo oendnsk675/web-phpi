@@ -76,8 +76,14 @@ const User = new EntitySchema({
     },
     status: {
       type: 'enum',
-      enum: ['active', 'inactive'],
+      enum: ['active', 'inactive', 'suspended'],
       default: 'inactive',
+    },
+    sessionVersion: {
+      name: 'session_version',
+      type: 'integer',
+      default: 0,
+      select: false,
     },
     role: {
       type: 'enum',

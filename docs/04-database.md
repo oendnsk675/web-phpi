@@ -72,6 +72,18 @@ npx typeorm migration:revert -d ./src/configs/ormconfig.js
 
 Migrasi `HashUserPasswords1795900200000` mengubah kata sandi lama menjadi hash satu arah. Jalankan migrasi dan aplikasi versi baru dalam jendela pemeliharaan yang sama. Mengembalikan versi lama memerlukan cadangan database sebelum migrasi.
 
+Migrasi `UniqueMemberEmail1795900300000` memberlakukan keunikan email di PostgreSQL setelah kapitalisasi dan spasi di tepi diabaikan. Pemeriksaan akun lama dan pembersihan data dilakukan terpisah sebelum indeks unik dibuat.
+
+Migrasi `UniqueMemberPhone1795900500000` memberlakukan satu nomor HP/WhatsApp per akun. Penulisan `08…`, `628…` dan `+62 8…` untuk nomor Indonesia yang sama dihitung sebagai satu nomor. Nomor lama yang tidak valid dapat dikoreksi saat mengedit profil.
+
+Sebelum memasang kedua indeks pada data lama, cadangkan database lalu jalankan `node src/maintenance/duplicateAccounts.js` untuk melihat jumlah akun dan artikel terdampak. Pembersihan menghapus seluruh pemilik email atau nomor yang sama beserta artikel mereka. Setelah jumlahnya disetujui, masukkan hasil pratinjau untuk `N` dan `HASH` pada perintah berikut. Pembersihan dibatalkan bila daftar akun atau artikel berubah atau ada produk, komentar, atau ulasan yang terkait.
+
+```bash
+node src/maintenance/duplicateAccounts.js --apply --accounts=N --posts=N --remaining-accounts=N --remaining-admins=N --fingerprint=HASH
+```
+
+Migrasi `SuspendedMemberSessions1795900400000` menambahkan status ditangguhkan. Akun baru berstatus menunggu verifikasi dan bisa masuk untuk melengkapi profil. Tindakan Tangguhkan mencabut sesi yang sudah berjalan. Anggota harus masuk kembali setelah admin mengaktifkan akunnya. Data lama hanya mencatat aktif atau nonaktif, sehingga status lama dipertahankan sampai ada keputusan admin.
+
 ## Seeder
 
 Seeder berada di `src/seed/`.

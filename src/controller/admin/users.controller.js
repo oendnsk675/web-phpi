@@ -5,8 +5,12 @@ const User = require('../../models/User');
 const { createMemberCard } = require('../../utils/qrcode');
 const SpecialInterest = require('../../models/SpecialInterest');
 const UserAvailableAreas = require('../../models/UserAvailableAreas');
-const { generateNIP } = require('../../utils/commons');
+const { generateNIP, getWhatsAppNumber } = require('../../utils/commons');
 const { hashPassword } = require('../../utils/password');
+const {
+  memberContactError,
+  invalidPhoneMessage,
+} = require('../../utils/memberContact');
 const {
   fetchProvinces,
   fetchProvince,
@@ -28,7 +32,19 @@ const memberDetails = [
   'qualification',
   'validUntil',
 ];
-const memberFormFields = [...memberDetails, 'no_ktp', 'photo'];
+const memberFormFields = [...memberDetails, 'no_ktp'];
+const requiredCardFields = [...memberDetails, 'no_ktp', 'nip'];
+
+function canIssueMemberCard(user) {
+  return (
+    user?.role === 'user' &&
+    user.status === 'active' &&
+    requiredCardFields.every(
+      (field) => typeof user[field] === 'string' && user[field].trim(),
+    ) &&
+    user.languages?.length > 0
+  );
+}
 
 function selectedStrings(value) {
   const values = Array.isArray(value) ? value : [value];
@@ -188,11 +204,34 @@ exports.createNIP = async (kabkota_code) => {
 
 exports.save = async (req, res) => {
   if (req.session.user.role !== 'admin') return res.sendStatus(403);
-  const form = readFormFields(req.body, memberFormFields);
+  const form = readFormFields(req.body, [...memberFormFields, 'photo']);
+  form.email = form.email?.trim();
+  if (!form.email) {
+    req.flash('errorMessage', 'Isi email anggota.');
+    return res.redirect('/panel/members/create');
+  }
+  if (!getWhatsAppNumber(form.no_telp)) {
+    req.flash('errorMessage', invalidPhoneMessage);
+    return res.redirect('/panel/members/create');
+  }
+  form.no_telp = form.no_telp.trim();
   try {
     const userRepository = AppDataSource.getRepository(User);
     const languageRepository = AppDataSource.getRepository(Language);
 
+    form.no_ktp = form.no_ktp?.trim();
+    if (
+      !form.no_ktp ||
+      (await userRepository.existsBy({ no_ktp: form.no_ktp }))
+    ) {
+      req.flash(
+        'errorMessage',
+        form.no_ktp
+          ? 'Nomor KTP sudah terdaftar. Buka menu Members untuk mengedit anggota tersebut.'
+          : 'Isi nomor KTP anggota.',
+      );
+      return res.redirect('/panel/members/create');
+    }
     const languages = selectedStrings(req.body.languages);
     if (typeof req.body.password !== 'string' || !req.body.password) {
       req.flash('errorMessage', 'Isi kata sandi untuk anggota baru.');
@@ -229,6 +268,11 @@ exports.save = async (req, res) => {
 
     return res.redirect('/panel/members');
   } catch (error) {
+    const message = memberContactError(error);
+    if (message) {
+      req.flash('errorMessage', message);
+      return res.redirect('/panel/members/create');
+    }
     console.error('Gagal menyimpan anggota.');
     req.flash('errorMessage', 'Terjadi kesalahan');
 
@@ -254,6 +298,7 @@ exports.edit = async (req, res) => {
       where: { id },
       relations: ['languages'],
     });
+    if (!user) return res.sendStatus(404);
     const province_name = await fetchProvince(user.province_code);
     const kabkota_name = await fetchRegency(
       user.province_code,
@@ -290,7 +335,8 @@ exports.verify = async (req, res) => {
   try {
     const id = req.params.id;
     const userRepository = AppDataSource.getRepository(User);
-    await userRepository.update({ id: id }, { status: 'active' });
+    const result = await userRepository.update({ id }, { status: 'active' });
+    if (!result.affected) return res.sendStatus(404);
 
     req.flash('successMessage', 'User berhasil di verifikasi');
 
@@ -305,7 +351,11 @@ exports.suspend = async (req, res) => {
   try {
     const id = req.params.id;
     const userRepository = AppDataSource.getRepository(User);
-    await userRepository.update({ id: id }, { status: 'inactive' });
+    const result = await userRepository.update(
+      { id },
+      { status: 'suspended', sessionVersion: () => '"session_version" + 1' },
+    );
+    if (!result.affected) return res.sendStatus(404);
 
     req.flash('successMessage', 'User berhasil di suspend');
 
@@ -333,31 +383,64 @@ exports.doDelete = async (req, res) => {
 
 exports.update = async (req, res) => {
   if (!canEditMember(req)) return res.sendStatus(403);
-  const queryRunner = AppDataSource.createQueryRunner(); // Membuat query runner untuk transaksi
-  await queryRunner.startTransaction(); // Mulai transaksi
-
+  const actor = req.session.user;
+  const ownProfile =
+    String(actor.id) === req.params.id && req.query.type === 'user';
+  if (
+    actor.role === 'admin' &&
+    !ownProfile &&
+    req.body.editingMemberId !== req.params.id
+  ) {
+    req.flash(
+      'errorMessage',
+      'Buka halaman Edit Member untuk mengubah data anggota.',
+    );
+    return res.redirect('/panel/members');
+  }
   const payload = readFormFields(req.body, memberFormFields);
   const { id } = req.params;
+  const editPage = ownProfile ? '/panel/profile' : `/panel/members/edit/${id}`;
+  if (Object.hasOwn(payload, 'email')) {
+    payload.email = payload.email.trim();
+    if (!payload.email) {
+      req.flash('errorMessage', 'Isi email anggota.');
+      return res.redirect(editPage);
+    }
+  }
+  const queryRunner = AppDataSource.createQueryRunner();
+  await queryRunner.startTransaction();
   try {
     const languages = selectedStrings(req.body.languages);
     const specialInterest = selectedStrings(req.body.specialInterest);
     if (req.body.password !== undefined && req.body.password !== '') {
       payload.password = await hashPassword(req.body.password);
     }
-    if (!payload.photo) delete payload.photo;
-
     const userRepository = queryRunner.manager.getRepository(User);
     const languageRepository = queryRunner.manager.getRepository(Language);
     const specialInterestRepository =
       queryRunner.manager.getRepository(SpecialInterest);
 
-    // Ambil user yang akan diupdate languages, specialInterest, dan NIP jika ada perubahan kabkota_code
+    // Serialize profile changes with verification and suspension on the same account.
     const user = await userRepository.findOne({
       where: { id: parseInt(id) },
-      relations: ['languages', 'specialInterest'],
+      select: { id: true, kabkota_code: true, no_telp: true },
+      lock: { mode: 'pessimistic_write' },
     });
 
     if (!user) throw new Error('User not found');
+    if (Object.hasOwn(req.body, 'no_telp')) {
+      const phone = req.body.no_telp;
+      if (phone === (user.no_telp ?? '')) {
+        // Preserve the exact legacy value until the member corrects it.
+        delete payload.no_telp;
+      } else if (!getWhatsAppNumber(phone)) {
+        await queryRunner.rollbackTransaction();
+        req.flash('errorMessage', invalidPhoneMessage);
+        return res.redirect(editPage);
+      } else {
+        payload.no_telp = phone.trim();
+      }
+    }
     if (payload.kabkota_code && user.kabkota_code !== payload.kabkota_code) {
       const nip = await this.createNIP(payload.kabkota_code);
       if (nip instanceof Error) {
@@ -434,16 +517,16 @@ exports.update = async (req, res) => {
     }
     return res.redirect('/panel/members');
   } catch (error) {
-    console.error('Gagal memperbarui data anggota.');
-
     await queryRunner.rollbackTransaction(); // Rollback transaksi jika ada error
-    req.flash('errorMessage', 'Terjadi kesalahan');
+    const message = memberContactError(error);
+    if (message) {
+      req.flash('errorMessage', message);
+    } else {
+      console.error('Gagal memperbarui data anggota.');
+      req.flash('errorMessage', 'Terjadi kesalahan');
+    }
 
-    return res.redirect(
-      req.query.type === 'user'
-        ? '/panel/profile'
-        : `/panel/members/edit/${id}`,
-    );
+    return res.redirect(editPage);
   } finally {
     await queryRunner.release(); // Pastikan query runner dilepas
   }
@@ -470,8 +553,10 @@ exports.updatePersonalProfile = async (req, res) => {
     if (Object.keys(payload).length) await userRepository.update(id, payload);
     const user = await userRepository.findOne({
       where: { id: parseInt(id) },
-      relations: ['availableAreas'],
+      select: { id: true },
+      lock: { mode: 'pessimistic_write' },
     });
+    if (!user) throw new Error('User not found');
 
     if (availableAreas && availableAreas.length > 0) {
       const existingData = await availableAreasRepository.findBy({
@@ -538,27 +623,13 @@ exports.profile = async (req, res) => {
       user.kabkota_code,
     );
 
-    user.qr_url = `${process.env.APP_URL}/profile/${user.id}`;
     user.originalPhoto = user.photo;
     user.photo = user.photo ? `/uploads/photos/${user.photo}` : null;
 
     user.province_name = province_name;
     user.kabkota_name = kabkota_name;
 
-    const memberCard = await createMemberCard({
-      id: user.id,
-      email: user.email,
-      name: user.nama,
-      phone: user.no_telp,
-      qrData: user.qr_url,
-      photo: user.photo,
-      status: user.status,
-      nip: user.nip,
-      no_ktp: user.no_ktp,
-    });
-    if (memberCard) {
-      user.memberCard = `${process.env.APP_URL}/uploads/member-card/${user.id}.png`;
-    }
+    user.memberCard = canIssueMemberCard(user) ? '/panel/profile/card' : null;
 
     return res.render('pages/panel/members/profile', {
       layout: 'layouts/dashboard',
@@ -577,6 +648,28 @@ exports.profile = async (req, res) => {
   }
 };
 
+exports.getMemberCard = async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    const user = await AppDataSource.getRepository(User).findOne({
+      where: { id: req.session.user.id },
+      select: ['id', 'status', 'role', 'photo', ...requiredCardFields],
+      relations: ['languages'],
+    });
+    if (!canIssueMemberCard(user)) return res.sendStatus(403);
+    const png = await createMemberCard({
+      name: user.nama,
+      nip: user.nip,
+      photo: user.photo,
+      qrData: new URL('/profile/' + user.id, process.env.APP_URL).href,
+    });
+    return res.type('png').send(png);
+  } catch (error) {
+    console.error('Gagal membuat kartu anggota', error.code || error.name);
+    return res.sendStatus(500);
+  }
+};
+
 exports.getUserByKtp = async (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (!req.session.user) return res.sendStatus(401);
@@ -584,39 +677,20 @@ exports.getUserByKtp = async (req, res) => {
   const no_ktp = req.body.no_ktp;
   if (typeof no_ktp !== 'string' || !no_ktp.trim()) return res.sendStatus(400);
   try {
-    const userRepository = AppDataSource.getRepository(User);
-    const languageRepository = AppDataSource.getRepository(Language);
-    const user = await userRepository.findOne({
-      select: ['id', ...memberDetails],
+    const user = await AppDataSource.getRepository(User).findOne({
+      select: { id: true },
       where: { no_ktp: no_ktp.trim() },
-      relations: ['languages'],
     });
     if (!user) return res.status(404).json({ error: 'User not found' });
-    const province_name = await fetchProvince(user.province_code);
-    const kabkota_name = await fetchRegency(
-      user.province_code,
-      user.kabkota_code,
-    );
-    const userTransformed = {
-      ...user,
-      province_name,
-      kabkota_name,
-    };
-    const languages = await languageRepository.find();
-    const data = {
-      user: userTransformed,
-      languages,
-    };
-
-    return res.json(data);
-  } catch (error) {
+    return res.json({ user });
+  } catch {
     return res.status(500).json({ error: 'Gagal mencari anggota' });
   }
 };
 
 exports.uploadFoto = async (req, res) => {
   try {
-    const { user_id } = req.params;
+    const { id: user_id } = req.params;
     const userRepository = AppDataSource.getRepository(User);
 
     const file = req.file;
@@ -628,16 +702,16 @@ exports.uploadFoto = async (req, res) => {
         filename: file.filename,
       });
     }
-    const user = await userRepository.findOne({ where: { id: user_id } });
-    if (!user) throw new Error('User not found');
-
-    user.photo = file.filename;
+    const result = await userRepository.update(
+      { id: user_id },
+      { photo: file.filename },
+    );
+    if (!result.affected) return res.sendStatus(404);
 
     if (req.session.user.id == user_id) {
       req.session.user.photo = `/uploads/photos/${file.filename}`;
     }
 
-    await userRepository.save(user);
     return res.json({
       message: 'Foto berhasil diupload dan disimpan',
       filename: file.filename,

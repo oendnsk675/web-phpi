@@ -5,6 +5,9 @@ const AddColumnsProvinceCodeAndKabKotaCodeAtUserTable1753881394840 = require('..
 const CreateNewsletterSubscribers1795900000000 = require('../migrations/1795900000000-CreateNewsletterSubscribers');
 const HomepageVisibility1795900100000 = require('../migrations/1795900100000-HomepageVisibility');
 const HashUserPasswords1795900200000 = require('../migrations/1795900200000-HashUserPasswords');
+const UniqueMemberEmail1795900300000 = require('../migrations/1795900300000-UniqueMemberEmail');
+const SuspendedMemberSessions1795900400000 = require('../migrations/1795900400000-SuspendedMemberSessions');
+const UniqueMemberPhone1795900500000 = require('../migrations/1795900500000-UniqueMemberPhone');
 
 const AppDataSource = new DataSource({
   type: 'postgres',
@@ -38,6 +41,9 @@ const AppDataSource = new DataSource({
     CreateNewsletterSubscribers1795900000000,
     HomepageVisibility1795900100000,
     HashUserPasswords1795900200000,
+    UniqueMemberEmail1795900300000,
+    SuspendedMemberSessions1795900400000,
+    UniqueMemberPhone1795900500000,
   ],
   subscribers: [],
 });

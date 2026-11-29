@@ -1276,7 +1276,11 @@
       {
         data: 'status',
         render: function (data) {
-          return `<span class="badge rounded-pill ${data === 'active' ? 'bg-success' : 'bg-danger'}">${data}</span>`;
+          if (data === 'active')
+            return '<span class="badge rounded-pill bg-success">Aktif</span>';
+          if (data === 'suspended')
+            return '<span class="badge rounded-pill bg-danger">Ditangguhkan</span>';
+          return '<span class="badge rounded-pill bg-secondary">Menunggu verifikasi</span>';
         },
       },
       {
@@ -1285,7 +1289,8 @@
           return `
             <div class="d-flex flex-column gap-2">
               <a class="w-100 btn btn-sm btn-primary" href="/panel/members/edit/${row.id}">Edit</a>
-              ${row.status === 'inactive' ? `<a class="w-100 btn btn-sm btn-success" href="/panel/members/verify/${row.id}">Verifikasi</a>` : `<a class="w-100 btn btn-sm btn-warning delete-btn" href="/panel/members/suspend/${row.id}">Suspend</a>`}
+              ${row.status !== 'active' ? `<form method="post" action="/panel/members/verify/${row.id}"><button class="w-100 btn btn-sm btn-success">${row.status === 'suspended' ? 'Aktifkan kembali' : 'Verifikasi'}</button></form>` : ''}
+              ${row.status !== 'suspended' ? `<form method="post" action="/panel/members/suspend/${row.id}" class="suspend-member"><button class="w-100 btn btn-sm btn-warning">Tangguhkan</button></form>` : ''}
               <a class="w-100 btn btn-sm btn-danger delete-btn" href="/panel/members/delete/${row.id}">Hapus</a>
             </div>
           `;
@@ -1304,6 +1309,19 @@
         className: 'text-center',
       },
     ],
+  });
+
+  $('#dt-user').on('submit', '.suspend-member', async function (event) {
+    event.preventDefault();
+    const result = await Swal.fire({
+      title: 'Tangguhkan akun ini?',
+      text: 'Anggota akan keluar dari panel dan dapat masuk lagi setelah diaktifkan oleh admin.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Tangguhkan',
+      cancelButtonText: 'Batal',
+    });
+    if (result.isConfirmed) this.submit();
   });
 
   $('#dt-user').on('click', '.delete-btn', function (e) {
@@ -1677,141 +1695,36 @@
       });
   });
 
-  function disableAllInputCreateMember() {
-    $(
-      '#name, #address, #birthday, #gender, #phone, #inputEmail, #lastEducation, #trainingCertificationNumber, #competencyCertificationNumber, #qualification, #validUntil, #languages, #inputPassword, #province_code, #kabkota_code, .select-kabkota, #btn-submit',
-    ).prop('disabled', true);
-  }
-
-  function enableAllInputCreateMember() {
-    $(
-      '#name, #address, #birthday, #gender, #phone, #inputEmail, #lastEducation, #trainingCertificationNumber, #competencyCertificationNumber, #qualification, #validUntil, #languages, #inputPassword, .select-kabkota, #province_code, #kabkota_code, #btn-submit',
-    ).prop('disabled', false);
-  }
-
-  function resetInputCreateMember() {
-    $('#name').val('');
-    $('#address').val('');
-    $('#birthday').val('');
-    $('#gender').val('').trigger('change');
-    $('#phone').val('');
-    $('#inputEmail').val('');
-    $('#lastEducation').val('').trigger('change');
-    $('#trainingCertificationNumber').val('');
-    $('#competencyCertificationNumber').val('');
-    $('#qualification').val('').trigger('change');
-    $('#validUntil').val('');
-    $('#languages').val('').trigger('change');
-    $('#inputPassword').val('').prop('required', true);
-    $('#password-label').text('Kata sandi');
-    $('#password-required').prop('hidden', false);
-    $('#province_code').val('').trigger('change');
-    $('#kabkota_code').val('').trigger('change');
-    $('#form-member').attr('action', '/panel/members/save');
-    $('#btn-submit').text('Tambah Member');
-  }
-
-  let debounceTimeout;
+  let memberLookupTimer;
+  let memberLookupVersion = 0;
   $('#form-member[data-member-lookup] #no_ktp').on('input', function () {
-    const noKtp = $(this).val().trim();
-    clearTimeout(debounceTimeout);
-    if ($('#form-member').attr('action') !== '/panel/members/save') {
-      resetInputCreateMember();
-    }
-    if (!noKtp) {
-      $('#indicator-fetch-user').hide();
-      enableAllInputCreateMember();
-      return;
-    }
+    const input = this;
+    const noKtp = input.value.trim();
+    const version = ++memberLookupVersion;
+    const indicator = $('#indicator-fetch-user');
+    const editLink = $('#existing-member-link');
 
-    $('#indicator-fetch-user').text('Loading get detail user...');
-    $('#indicator-fetch-user').show();
+    clearTimeout(memberLookupTimer);
+    input.setCustomValidity('');
+    editLink.prop('hidden', true).removeAttr('href');
+    indicator.text('');
+    if (!noKtp) return;
 
-    disableAllInputCreateMember();
-
-    debounceTimeout = setTimeout(function () {
-      $.ajax({
-        url: '/api/user/by-ktp',
-        method: 'POST',
-        data: { no_ktp: noKtp },
-        success: function (data) {
-          if ($('#no_ktp').val().trim() !== noKtp) return;
-          const user = data.user;
-          const languages = data.languages;
-
-          $('#form-member').attr('action', `/panel/members/update/${user.id}`);
-          $('#indicator-fetch-user').text('Success get detail user...');
-          $('#btn-submit').text('Edit Member');
-
-          if (user.province_code) {
-            $('#province_code')
-              .append(
-                new Option(user.province_name, user.province_code, true, true),
-              )
-              .trigger('change');
-          }
-          if (user.kabkota_code) {
-            $('#kabkota_code')
-              .append(
-                new Option(user.kabkota_name, user.kabkota_code, true, true),
-              )
-              .trigger('change');
-          }
-          if (languages.length > 0 && user.languages.length > 0) {
-            $('.language').empty();
-            // 1. Tambahkan semua option dulu
-            languages.forEach((lang) => {
-              const option = new Option(lang.language, lang.language);
-              $('#languages').append(option);
-            });
-
-            // 2. Ambil semua language milik user
-            const selectedLangs = user.languages.map((l) => l.language);
-
-            // 3. Set selected value secara eksplisit
-            $('.language').val(selectedLangs).trigger('change');
-          }
-
-          $('#name').val(user.nama);
-          $('#address').val(user.address);
-          $('#birthday').val(user.birthday);
-          $('#gender').val(user.gender);
-          $('#phone').val(user.no_telp);
-          $('#inputEmail').val(user.email);
-          $('#lastEducation').val(user.lastEducation);
-          $('#trainingCertificationNumber').val(
-            user.trainingCertificationNumber,
-          );
-          $('#competencyCertificationNumber').val(
-            user.competencyCertificationNumber,
-          );
-          $('#qualification').val(user.qualification);
-          $('#validUntil').val(user.validUntil);
-
-          if (user.province_code) {
-            $('.select-kabkota').prop('disabled', false);
-          }
-
-          $('#inputPassword').val('').prop('required', false);
-          $('#password-label').text('Kata sandi baru (opsional)');
-          $('#password-required').prop('hidden', true);
-        },
-        error: function (xhr) {
-          if ($('#no_ktp').val().trim() !== noKtp) return;
-          $('#indicator-fetch-user').text(
-            xhr.status === 404
-              ? 'Anggota belum terdaftar.'
-              : 'Pencarian anggota gagal.',
-          );
-        },
-        complete: function () {
-          if ($('#no_ktp').val().trim() === noKtp) enableAllInputCreateMember();
-        },
-      });
-    }, 1000);
-  });
-  $(document).ready(function () {
-    $('#indicator-fetch-user').hide();
+    memberLookupTimer = setTimeout(function () {
+      $.post('/api/user/by-ktp', { no_ktp: noKtp })
+        .done(function ({ user }) {
+          if (version !== memberLookupVersion) return;
+          input.setCustomValidity('Nomor KTP sudah terdaftar.');
+          indicator.text('Nomor KTP sudah terdaftar.');
+          editLink
+            .attr('href', '/panel/members/edit/' + user.id)
+            .prop('hidden', false);
+        })
+        .fail(function (xhr) {
+          if (version !== memberLookupVersion) return;
+          indicator.text(xhr.status === 404 ? '' : 'Pencarian anggota gagal.');
+        });
+    }, 350);
   });
 
   $('.delete-btn').on('click', function (e) {

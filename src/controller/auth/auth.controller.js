@@ -1,6 +1,12 @@
 const AppDataSource = require('../../configs/ormconfig');
 const User = require('../../models/User');
 const { hashPassword, verifyPassword } = require('../../utils/password');
+const { matchMemberEmail } = require('../../utils/memberEmail');
+const { getWhatsAppNumber } = require('../../utils/commons');
+const {
+  memberContactError,
+  invalidPhoneMessage,
+} = require('../../utils/memberContact');
 
 exports.register = async (req, res) => {
   res.render('pages/register', {
@@ -24,6 +30,10 @@ exports.doRegister = async (req, res) => {
       );
       return res.redirect('/register');
     }
+    if (!getWhatsAppNumber(no_telp)) {
+      req.flash('errorMessage', invalidPhoneMessage);
+      return res.redirect('/register');
+    }
     const userRepository = AppDataSource.getRepository(User);
     await userRepository.save({
       nama: nama.trim(),
@@ -37,6 +47,11 @@ exports.doRegister = async (req, res) => {
     req.flash('successMessage', 'User berhasil registerasi');
     res.redirect('/login');
   } catch (error) {
+    const message = memberContactError(error);
+    if (message) {
+      req.flash('errorMessage', message);
+      return res.redirect('/register');
+    }
     console.error('Gagal mendaftarkan akun', error.code || error.name);
     req.flash('errorMessage', 'Terjadi kesalahan');
 
@@ -63,18 +78,29 @@ exports.doLogin = async (req, res) => {
       return res.redirect('/login');
     }
     const userRepository = AppDataSource.getRepository(User);
-    const user = await userRepository.findOne({
+    const matches = await userRepository.find({
       select: {
         id: true,
         nama: true,
         nip: true,
         role: true,
+        status: true,
+        sessionVersion: true,
         photo: true,
         password: true,
       },
-      where: { email: email.trim() },
+      where: { email: matchMemberEmail(email) },
+      take: 2,
     });
 
+    if (matches.length > 1) {
+      req.flash(
+        'errorMessage',
+        'Email ini masih digunakan beberapa akun. Hubungi admin.',
+      );
+      return res.redirect('/login');
+    }
+    const [user] = matches;
     if (!user) {
       req.flash('errorMessage', 'User tidak ditemukan');
       return res.redirect('/login');
@@ -85,11 +111,20 @@ exports.doLogin = async (req, res) => {
       return res.redirect('/login');
     }
 
+    if (user.status === 'suspended') {
+      req.flash(
+        'errorMessage',
+        'Akun Anda ditangguhkan. Hubungi admin untuk informasi lebih lanjut.',
+      );
+      return res.redirect('/login');
+    }
+
     req.session.user = {
       id: user.id,
       nama: user.nama,
       nip: user.nip,
       role: user.role,
+      sessionVersion: user.sessionVersion,
       photo: user.photo ? `/uploads/photos/${user.photo}` : null,
     };
 

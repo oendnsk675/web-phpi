@@ -8,13 +8,20 @@ const {
 } = require('../../controller/admin/users.controller');
 const { upload } = require('../../configs/multer');
 const { processImage } = require('../../middlewares/image');
+const { checkAuth } = require('../../middlewares/auth');
+const {
+  checkAuthorization,
+  checkMemberAccess,
+} = require('../../middlewares/authorization');
 const router = express.Router();
 
 router.get('/provinces', getProvinces);
 router.get('/regencies', getRegencies);
-router.post('/user/by-ktp', getUserByKtp);
+router.post('/user/by-ktp', checkAuth, checkAuthorization, getUserByKtp);
 router.post(
-  '/cdn/photo/:user_id',
+  '/cdn/photo/:id',
+  checkAuth,
+  checkMemberAccess,
   upload.single('photo'),
   processImage,
   uploadFoto,

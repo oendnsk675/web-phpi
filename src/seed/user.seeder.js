@@ -1,13 +1,14 @@
 const User = require('../models/User'); // Sesuaikan dengan path yang benar
 const AppDataSource = require('../configs/ormconfig');
 const { hashPassword } = require('../utils/password');
+const { matchMemberEmail } = require('../utils/memberEmail');
 
 async function seed() {
   await AppDataSource.initialize();
 
   const userRepository = AppDataSource.getRepository(User);
   const email = 'admin@example.com';
-  if (await userRepository.existsBy({ email })) return;
+  if (await userRepository.existsBy({ email: matchMemberEmail(email) })) return;
   if (!process.env.SEED_ADMIN_PASSWORD) {
     throw new Error(
       'Tetapkan SEED_ADMIN_PASSWORD untuk membuat akun admin awal.',

@@ -1,6 +1,6 @@
 const { createCanvas, loadImage } = require('canvas');
 const QRCode = require('qrcode');
-const fs = require('fs');
+const { getGuidePhotoPath } = require('./uploadImages');
 const path = require('path');
 
 function drawImageCover(ctx, img, x, y, w, h) {
@@ -27,115 +27,34 @@ function drawImageCover(ctx, img, x, y, w, h) {
   ctx.drawImage(img, x - offsetX, y - offsetY, drawWidth, drawHeight);
 }
 
-/**
- * Generates a member card image with the provided member information.
- * The card includes the member's name, ID, a QR code, and a photo.
- * The generated card is saved as a PNG file.
- *
- * @param {Object} memberInfo - Information about the member.
- * @param {number} memberInfo.id - The ID of the member.
- * @param {string} memberInfo.email - The name of the member.
- * @param {string} memberInfo.phone - The name of the member.
- * @param {string} memberInfo.name - The name of the member.
- * @param {string} memberInfo.status - The name of the member.
- * @param {string} memberInfo.photo - The name of the member.
- * @param {string} memberInfo.nip - The name of the member.
- * @param {string} memberInfo.no_ktp - The name of the member.
- * @param {string} memberInfo.qrData - Data to encode in the member's QR code.
- *
- * @returns {Promise<void>} A promise that resolves when the member card has been created and saved.
- */
+exports.createMemberCard = async ({ name, nip, qrData, photo }) => {
+  const width = 600;
+  const height = 1000;
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext('2d');
+  const root = path.join(__dirname, '..', '..');
+  const images = path.join(root, 'public', 'assets', 'images');
+  const background = await loadImage(path.join(images, 'phpi-card-member.png'));
+  ctx.drawImage(background, 0, 0, width, height);
 
-exports.createMemberCard = async (memberInfo) => {
-  try {
-    const height = 1000;
-    const width = 600;
-    const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 35px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(name, 300, 600);
+  ctx.textAlign = 'start';
+  ctx.font = '25px Arial';
+  ctx.fillText(`NIP     : ${nip}`, 60, 660);
+  ctx.fillText('NSP/Reg : -', 60, 700);
 
-    // Latar belakang kartu
-    const backgroundImagePath = path.join(
-      __dirname,
-      '..',
-      '..',
-      'public',
-      'assets',
-      'images',
-      'phpi-card-member.png',
-    );
-    const background = await loadImage(backgroundImagePath);
-    ctx.drawImage(background, 0, 0, width, height);
+  const qr = await loadImage(await QRCode.toDataURL(qrData, { margin: 1 }));
+  ctx.drawImage(qr, (width - 160) / 2, 800, 160, 160);
 
-    ctx.fillStyle = '#fff'; // Warna teks hitam
-    ctx.font = 'bold 35px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(memberInfo.name, 300, 600); // Posisi teks ID
-    ctx.textAlign = 'start';
-    ctx.font = '25px Arial';
-    ctx.fillText(`NIP     : ${memberInfo.nip}`, 60, 660); // Posisi teks ID
-    ctx.fillText(`NSP/Reg : -`, 60, 700); // Posisi teks nama
-    ctx.fillText(`No KTP : ${memberInfo.no_ktp}`, 60, 740); // Posisi teks nama
-
-    // Render QR code
-    const qrCodeData = await QRCode.toDataURL(memberInfo.qrData, {
-      margin: 1,
-    });
-    const img = await loadImage(qrCodeData);
-    const qrCodeX = (width - 160) / 2;
-    ctx.drawImage(img, qrCodeX, 800, 160, 160);
-
-    // Render photo
-    let photoPath = '';
-    if (memberInfo.photo != null) {
-      photoPath = path.join(__dirname, '..', '..', memberInfo.photo);
-      if (!fs.existsSync(photoPath)) {
-        photoPath = path.join(
-          __dirname,
-          '..',
-          '..',
-          'public',
-          'assets',
-          'images',
-          'user.png',
-        );
-      }
-    } else {
-      photoPath = path.join(
-        __dirname,
-        '..',
-        '..',
-        'public',
-        'assets',
-        'images',
-        'user.png',
-      );
-    }
-    const photo = await loadImage(photoPath);
-    const photoX = (width - 250) / 2;
-    const photoY = 240;
-    const photoW = 250;
-    const photoH = 250;
-    drawImageCover(ctx, photo, photoX, photoY, photoW, photoH);
-
-    // Simpan gambar ke file
-    const outputFilePath = path.join(
-      __dirname,
-      '..',
-      '..',
-      'uploads',
-      'member-card',
-      `${memberInfo.id}.png`,
-    );
-    const out = fs.createWriteStream(outputFilePath);
-    const stream = canvas.createPNGStream();
-    stream.pipe(out);
-
-    return new Promise((resolve, reject) => {
-      out.on('finish', () => resolve(true));
-      out.on('error', (err) => reject(false));
-    });
-  } catch (error) {
-    console.error('Error creating member card:', error);
-    return error;
-  }
+  const photoUrl = await getGuidePhotoPath(photo);
+  const image = await loadImage(
+    photoUrl?.startsWith('/uploads/')
+      ? path.join(root, photoUrl)
+      : path.join(images, 'user.png'),
+  );
+  drawImageCover(ctx, image, (width - 250) / 2, 240, 250, 250);
+  return canvas.toBuffer('image/png');
 };

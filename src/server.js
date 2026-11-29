@@ -40,7 +40,16 @@ app.use(
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
-app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+const uploadsRoot = path.join(__dirname, '..', 'uploads');
+for (const folder of ['photos', 'blog', 'blogs']) {
+  app.use('/uploads/' + folder, express.static(path.join(uploadsRoot, folder)));
+}
+// Older media links point to individual files at the root of uploads.
+app.get('/uploads/:filename', (req, res, next) => {
+  const { filename } = req.params;
+  if (!/^[^/\\]+\.(?:jpe?g|png|webp|gif)$/i.test(filename)) return next();
+  res.sendFile(filename, { root: uploadsRoot });
+});
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));

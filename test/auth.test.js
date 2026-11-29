@@ -14,7 +14,7 @@ test('registration stores only signup fields with member defaults and a salted h
   const body = {
     nama: 'Pemandu QA',
     email: 'pemandu@example.invalid',
-    no_telp: '000',
+    no_telp: '+1 (202) 555-0142',
     password: randomUUID(),
     description: 'Field profil di luar pendaftaran',
   };
@@ -44,9 +44,11 @@ test('login checks the password before storing only panel fields in the session'
     nip: null,
     photo: null,
     role: 'user',
+    status: 'inactive',
+    sessionVersion: 0,
     password: await hashPassword(password),
   };
-  t.mock.method(db, 'getRepository', () => ({ findOne: async () => account }));
+  t.mock.method(db, 'getRepository', () => ({ find: async () => [account] }));
   const req = {
     body: { email: 'pemandu@example.invalid', password: randomUUID() },
     session: {},
@@ -66,5 +68,6 @@ test('login checks the password before storing only panel fields in the session'
     nip: null,
     photo: null,
     role: 'user',
+    sessionVersion: 0,
   });
 });

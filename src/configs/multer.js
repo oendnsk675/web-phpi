@@ -1,6 +1,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { randomUUID } = require('node:crypto');
 
 const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp'];
@@ -30,7 +31,7 @@ const storage = multer.diskStorage({
     cb(null, uploadsDir);
   },
   filename: function (req, file, cb) {
-    cb(null, Date.now() + path.extname(file.originalname)); // Nama unik
+    cb(null, randomUUID() + path.extname(file.originalname));
   },
 });
 
@@ -39,7 +40,7 @@ const storageBlog = multer.diskStorage({
     cb(null, path.join(__dirname, '..', '..', 'uploads', 'blog'));
   },
   filename: function (req, file, cb) {
-    cb(null, Date.now() + path.extname(file.originalname)); // Nama unik
+    cb(null, randomUUID() + path.extname(file.originalname));
   },
 });
 

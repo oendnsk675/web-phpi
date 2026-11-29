@@ -1,6 +1,7 @@
 const sharp = require('sharp');
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
 exports.processImage = async (req, res, next) => {
   try {
@@ -9,7 +10,7 @@ exports.processImage = async (req, res, next) => {
     const originalPath = req.file.path; // path file hasil upload awal
     const uploadsDir = path.dirname(originalPath); // langsung ambil direktori dari original path
 
-    const processedFileName = `${Date.now()}.png`;
+    const processedFileName = `${randomUUID()}.png`;
     const processedPath = path.join(uploadsDir, processedFileName);
 
     // Proses resize + convert ke png

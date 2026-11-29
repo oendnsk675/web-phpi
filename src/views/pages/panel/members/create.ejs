@@ -3,23 +3,23 @@
     <a href="/panel/members"
       ><i class="fa fa-chevron-left" aria-hidden="true"></i
     ></a>
-    <h4>Tambah User</h4>
+    <h4><%= type === 'create' ? 'Tambah Member' : 'Edit Member' %></h4>
   </div>
 
   <div class="card p-4">
     <form
       id="form-member"
       <%= type === 'create' ? 'data-member-lookup' : '' %>
-      action="<%= user && user.id ? `/panel/members/update/${user.id}` : '/panel/members/save' %>"
+      action="<%= type === 'edit' ? `/panel/members/update/${user.id}` : '/panel/members/save' %>"
       method="post"
     >
+      <% if (type === 'edit') { %>
+        <input type="hidden" name="editingMemberId" value="<%= user.id %>" />
+      <% } %>
       <div class="row mb-3">
         <div class="col-12 col-lg-6 mb-3">
           <label for="no_ktp">
             No KTP <span style="color: red">*</span> 
-            <span id="indicator-fetch-user" class="fst-italic text-success" style="font-size: small;">
-              Loading get detail user...
-            </span>
           </label>
           <input
             type="text"
@@ -29,6 +29,10 @@
             value="<%= user?.no_ktp %>"
             required
           />
+          <% if (type === 'create') { %>
+            <small id="indicator-fetch-user" aria-live="polite"></small>
+            <a id="existing-member-link" hidden>Edit anggota terdaftar</a>
+          <% } %>
         </div>
         <div class="col-12 col-lg-6 mb-3">
           <label for="name">Nama Sesuai KTP <span style="color: red">*</span></label>
@@ -110,6 +114,7 @@
             name="email"
             class="form-control"
             id="inputEmail"
+            required
             value="<%= user?.email %>"
           />
         </div>

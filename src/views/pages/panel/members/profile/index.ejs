@@ -119,6 +119,7 @@
                   name="email"
                   class="form-control"
                   id="inputEmail4"
+                  required
                   value="<%= user?.email %>"
                 />
               </div>
@@ -289,18 +290,20 @@
           </form>
         </div>
         <div class="tab-pane fade" id="card" role="tabpanel" aria-labelledby="card-tab">
-          <div class="card" id="card">
+          <% if (user.memberCard) { %>
+          <div class="card">
             <div class="card-body d-flex justify-content-center">
               <div class="img-container d-flex justify-content-center">
-                <img src="<%= user?.memberCard %>" alt="card member"/>
+                <img src="<%= user.memberCard %>" alt="Kartu anggota" loading="lazy"/>
               </div>
             </div>
             <div class="card-footer">
-              <a href="<%= user?.memberCard %>" download="member-card.png">
-                <button class="btn btn-primary w-100">Download</button>
-              </a>
+              <a class="btn btn-primary w-100" href="<%= user.memberCard %>" download="member-card.png">Unduh kartu anggota</a>
             </div>
           </div>
+          <% } else { %>
+            <p class="mb-0"><%= user.role === 'user' ? 'Kartu tersedia setelah data wajib di Requirement Profile lengkap, NIP terbit, dan admin memverifikasi keanggotaan Anda.' : 'Kartu anggota tersedia untuk akun member.' %></p>
+          <% } %>
         </div>
     </div>
     </div>
