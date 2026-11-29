@@ -119,7 +119,7 @@
 
   // function to toggle password input type
   $('#togglePassword').on('click', function () {
-    var passwordField = $('#inputPassword4');
+    var passwordField = $(this).closest('.input-group').find('input');
     var passwordFieldType = passwordField.attr('type');
     var newType = passwordFieldType === 'password' ? 'text' : 'password';
     passwordField.attr('type', newType);
@@ -1702,108 +1702,112 @@
     $('#qualification').val('').trigger('change');
     $('#validUntil').val('');
     $('#languages').val('').trigger('change');
-    $('#inputPassword').val('');
+    $('#inputPassword').val('').prop('required', true);
+    $('#password-label').text('Kata sandi');
+    $('#password-required').prop('hidden', false);
     $('#province_code').val('').trigger('change');
     $('#kabkota_code').val('').trigger('change');
-    $('#form-member').attr('action', '/panel/members/create');
+    $('#form-member').attr('action', '/panel/members/save');
+    $('#btn-submit').text('Tambah Member');
   }
 
   let debounceTimeout;
-  $('#no_ktp').on('input', function () {
+  $('#form-member[data-member-lookup] #no_ktp').on('input', function () {
     const noKtp = $(this).val().trim();
+    clearTimeout(debounceTimeout);
+    if ($('#form-member').attr('action') !== '/panel/members/save') {
+      resetInputCreateMember();
+    }
+    if (!noKtp) {
+      $('#indicator-fetch-user').hide();
+      enableAllInputCreateMember();
+      return;
+    }
 
     $('#indicator-fetch-user').text('Loading get detail user...');
     $('#indicator-fetch-user').show();
 
-    clearTimeout(debounceTimeout);
     disableAllInputCreateMember();
 
     debounceTimeout = setTimeout(function () {
-      if (noKtp.length > 0) {
-        $.ajax({
-          url: `/api/user/by-ktp/${noKtp}`,
-          method: 'GET',
-          success: function (data) {
-            const user = data.user;
-            const languages = data.languages;
+      $.ajax({
+        url: '/api/user/by-ktp',
+        method: 'POST',
+        data: { no_ktp: noKtp },
+        success: function (data) {
+          if ($('#no_ktp').val().trim() !== noKtp) return;
+          const user = data.user;
+          const languages = data.languages;
 
-            $('#form-member').attr(
-              'action',
-              `/panel/members/update/${user.id}`,
-            );
-            $('#indicator-fetch-user').text('Success get detail user...');
-            $('#btn-submit').text('Edit Member');
+          $('#form-member').attr('action', `/panel/members/update/${user.id}`);
+          $('#indicator-fetch-user').text('Success get detail user...');
+          $('#btn-submit').text('Edit Member');
 
-            if (user.province_code) {
-              $('#province_code')
-                .append(
-                  new Option(
-                    user.province_name,
-                    user.province_code,
-                    true,
-                    true,
-                  ),
-                )
-                .trigger('change');
-            }
-            if (user.kabkota_code) {
-              $('#kabkota_code')
-                .append(
-                  new Option(user.kabkota_name, user.kabkota_code, true, true),
-                )
-                .trigger('change');
-            }
-            if (languages.length > 0 && user.languages.length > 0) {
-              $('.language').empty();
-              // 1. Tambahkan semua option dulu
-              languages.forEach((lang) => {
-                const option = new Option(lang.language, lang.language);
-                $('#languages').append(option);
-              });
+          if (user.province_code) {
+            $('#province_code')
+              .append(
+                new Option(user.province_name, user.province_code, true, true),
+              )
+              .trigger('change');
+          }
+          if (user.kabkota_code) {
+            $('#kabkota_code')
+              .append(
+                new Option(user.kabkota_name, user.kabkota_code, true, true),
+              )
+              .trigger('change');
+          }
+          if (languages.length > 0 && user.languages.length > 0) {
+            $('.language').empty();
+            // 1. Tambahkan semua option dulu
+            languages.forEach((lang) => {
+              const option = new Option(lang.language, lang.language);
+              $('#languages').append(option);
+            });
 
-              // 2. Ambil semua language milik user
-              const selectedLangs = user.languages.map((l) => l.language);
+            // 2. Ambil semua language milik user
+            const selectedLangs = user.languages.map((l) => l.language);
 
-              // 3. Set selected value secara eksplisit
-              $('.language').val(selectedLangs).trigger('change');
-            }
+            // 3. Set selected value secara eksplisit
+            $('.language').val(selectedLangs).trigger('change');
+          }
 
-            $('#name').val(user.nama);
-            $('#address').val(user.address);
-            $('#birthday').val(user.birthday);
-            $('#gender').val(user.gender);
-            $('#phone').val(user.no_telp);
-            $('#inputEmail').val(user.email);
-            $('#lastEducation').val(user.lastEducation);
-            $('#trainingCertificationNumber').val(
-              user.trainingCertificationNumber,
-            );
-            $('#competencyCertificationNumber').val(
-              user.competencyCertificationNumber,
-            );
-            $('#qualification').val(user.qualification);
-            $('#validUntil').val(user.validUntil);
+          $('#name').val(user.nama);
+          $('#address').val(user.address);
+          $('#birthday').val(user.birthday);
+          $('#gender').val(user.gender);
+          $('#phone').val(user.no_telp);
+          $('#inputEmail').val(user.email);
+          $('#lastEducation').val(user.lastEducation);
+          $('#trainingCertificationNumber').val(
+            user.trainingCertificationNumber,
+          );
+          $('#competencyCertificationNumber').val(
+            user.competencyCertificationNumber,
+          );
+          $('#qualification').val(user.qualification);
+          $('#validUntil').val(user.validUntil);
 
-            if (user.province_code) {
-              $('.select-kabkota').prop('disabled', false);
-            }
+          if (user.province_code) {
+            $('.select-kabkota').prop('disabled', false);
+          }
 
-            $('#inputPassword').val(user.password); // Use only if password can be prefilled securely
-          },
-          error: function (error) {
-            console.log(error);
-            // resetInputCreateMember();
-            $('#btn-submit').text('Tambah Member');
-            $('#indicator-fetch-user').text('User not found or error');
-            console.log('User not found or error');
-          },
-          complete: function () {
-            enableAllInputCreateMember();
-          },
-        });
-      } else {
-        $('#indicator-fetch-user').hide();
-      }
+          $('#inputPassword').val('').prop('required', false);
+          $('#password-label').text('Kata sandi baru (opsional)');
+          $('#password-required').prop('hidden', true);
+        },
+        error: function (xhr) {
+          if ($('#no_ktp').val().trim() !== noKtp) return;
+          $('#indicator-fetch-user').text(
+            xhr.status === 404
+              ? 'Anggota belum terdaftar.'
+              : 'Pencarian anggota gagal.',
+          );
+        },
+        complete: function () {
+          if ($('#no_ktp').val().trim() === noKtp) enableAllInputCreateMember();
+        },
+      });
     }, 1000);
   });
   $(document).ready(function () {

@@ -2,8 +2,6 @@ const AppDataSource = require('../configs/ormconfig');
 const User = require('../models/User');
 require('dotenv').config();
 
-const { Like } = require('typeorm'); // Pastikan untuk mengimpor Like dari TypeORM
-const { createMemberCard } = require('../utils/qrcode');
 const Product = require('../models/Product');
 const { getProductBannerPaths } = require('../utils/uploadImages');
 const { formatRupiah, formatPhoneNumber } = require('../utils/commons');
@@ -12,7 +10,52 @@ const Language = require('../models/Language');
 const SpecialInterest = require('../models/SpecialInterest');
 const UserAvailableAreas = require('../models/UserAvailableAreas');
 
-async function getGuidePage(query, filters) {
+async function getGuidePage(filters) {
+  const { nama, location, language, category, specialInterest } = filters;
+  const query = AppDataSource.getRepository(User)
+    .createQueryBuilder('user')
+    .leftJoin('user.products', 'product')
+    .leftJoin('product.category', 'category')
+    .leftJoin('product.reviews', 'reviews')
+    .leftJoin('user.languages', 'language')
+    .leftJoin('user.specialInterest', 'specialInterest')
+    .leftJoin('user.availableAreas', 'availableAreas')
+    .select([
+      'user.id',
+      'user.nama',
+      'user.photo',
+      'user.description',
+      'availableAreas.id',
+      'availableAreas.name',
+      'product.id',
+      'reviews.id',
+      'reviews.rating',
+    ]);
+
+  if (nama) {
+    query.where('user.nama ILIKE :nama', { nama: `%${nama}%` });
+  }
+  if (location) {
+    query.andWhere('availableAreas.name LIKE :location', {
+      location: `%${location}%`,
+    });
+  }
+  if (language) {
+    query.andWhere('language.language LIKE :language', {
+      language: `%${language}%`,
+    });
+  }
+  if (specialInterest) {
+    query.andWhere('specialInterest.name LIKE :specialInterest', {
+      specialInterest: `%${specialInterest}%`,
+    });
+  }
+  if (category) {
+    query.andWhere('category.name LIKE :category', {
+      category: `%${category}%`,
+    });
+  }
+
   const itemsPerPage = 10;
   const totalPages = Math.ceil((await query.getCount()) / itemsPerPage);
   const requested = Number(filters.page);
@@ -25,6 +68,34 @@ async function getGuidePage(query, filters) {
     .skip((currentPage - 1) * itemsPerPage)
     .take(itemsPerPage)
     .getMany();
+
+  const users = results.map((user) => {
+    const products = user.products;
+    let countReview = 0;
+    const productRatings = products.map((product) => {
+      if (!product.reviews || product.reviews.length === 0) return 0;
+      const totalRating = product.reviews.reduce((sum, review) => {
+        countReview++;
+        return sum + review.rating;
+      }, 0);
+      return totalRating / product.reviews.length;
+    });
+    const avgRating =
+      productRatings.length > 0
+        ? productRatings.reduce((sum, rating) => sum + rating, 0) /
+          productRatings.length
+        : 0;
+
+    return {
+      id: user.id,
+      nama: user.nama,
+      photo: user.photo,
+      description: user.description,
+      availableAreas: user.availableAreas.map(({ name }) => ({ name })),
+      avgRating,
+      countReview,
+    };
+  });
 
   const params = new URLSearchParams();
   for (const key of [
@@ -39,7 +110,7 @@ async function getGuidePage(query, filters) {
   }
   const suffix = params.toString();
   const pageUrl = (page) => `?page=${page}${suffix ? '&' + suffix : ''}`;
-  return { results, currentPage, totalPages, pageUrl };
+  return { users, currentPage, totalPages, pageUrl };
 }
 
 exports.getAllMember = async (req, res) => {
@@ -51,69 +122,9 @@ exports.getAllMember = async (req, res) => {
     const category = req.query.category || '';
     const specialInterest = req.query.specialInterest || '';
 
-    const userRepository = AppDataSource.getRepository(User);
-
-    // Query Builder
-    const query = userRepository
-      .createQueryBuilder('user')
-      .leftJoinAndSelect('user.products', 'product')
-      .leftJoinAndSelect('product.category', 'category')
-      .leftJoinAndSelect('product.reviews', 'reviews')
-      .leftJoinAndSelect('user.languages', 'language')
-      .leftJoinAndSelect('user.specialInterest', 'specialInterest')
-      .leftJoinAndSelect('user.availableAreas', 'availableAreas');
-
-    if (nama) {
-      query.where('user.nama ILIKE :nama', { nama: `%${nama}%` });
-    }
-    if (location) {
-      query.andWhere('availableAreas.name LIKE :location', {
-        location: `%${location}%`,
-      });
-    }
-    if (language) {
-      query.andWhere('language.language LIKE :language', {
-        language: `%${language}%`,
-      });
-    }
-    if (specialInterest) {
-      query.andWhere('specialInterest.name LIKE :specialInterest', {
-        specialInterest: `%${specialInterest}%`,
-      });
-    }
-    if (category) {
-      query.andWhere('category.name LIKE :category', {
-        category: `%${category}%`,
-      });
-    }
-
-    const { results, currentPage, totalPages, pageUrl } = await getGuidePage(
-      query,
+    const { users, currentPage, totalPages, pageUrl } = await getGuidePage(
       req.query,
     );
-    const users = results.map((user) => {
-      const products = user.products;
-      let countReview = 0;
-      const productRatings = products.map((product) => {
-        if (!product.reviews || product.reviews.length === 0) return 0;
-        const totalRating = product.reviews.reduce((sum, review) => {
-          countReview++;
-          return sum + review.rating;
-        }, 0);
-        return totalRating / product.reviews.length;
-      });
-      const avgRating =
-        productRatings.length > 0
-          ? productRatings.reduce((sum, rating) => sum + rating, 0) /
-            productRatings.length
-          : 0;
-
-      return {
-        ...user,
-        avgRating,
-        countReview,
-      };
-    });
 
     if (req.xhr || req.headers.accept?.includes('json')) {
       return res.json({
@@ -180,69 +191,9 @@ exports.searchGuide = async (req, res) => {
     const category = req.query.category || '';
     const specialInterest = req.query.specialInterest || '';
 
-    const userRepository = AppDataSource.getRepository(User);
-
-    // Query Builder
-    const query = userRepository
-      .createQueryBuilder('user')
-      .leftJoinAndSelect('user.products', 'product')
-      .leftJoinAndSelect('product.category', 'category')
-      .leftJoinAndSelect('product.reviews', 'reviews')
-      .leftJoinAndSelect('user.languages', 'language')
-      .leftJoinAndSelect('user.specialInterest', 'specialInterest')
-      .leftJoinAndSelect('user.availableAreas', 'availableAreas');
-
-    if (nama) {
-      query.where('user.nama ILIKE :nama', { nama: `%${nama}%` });
-    }
-    if (location) {
-      query.andWhere('availableAreas.name LIKE :location', {
-        location: `%${location}%`,
-      });
-    }
-    if (language) {
-      query.andWhere('language.language LIKE :language', {
-        language: `%${language}%`,
-      });
-    }
-    if (specialInterest) {
-      query.andWhere('specialInterest.name LIKE :specialInterest', {
-        specialInterest: `%${specialInterest}%`,
-      });
-    }
-    if (category) {
-      query.andWhere('category.name LIKE :category', {
-        category: `%${category}%`,
-      });
-    }
-
-    const { results, currentPage, totalPages, pageUrl } = await getGuidePage(
-      query,
+    const { users, currentPage, totalPages, pageUrl } = await getGuidePage(
       req.query,
     );
-    const users = results.map((user) => {
-      const products = user.products;
-      let countReview = 0;
-      const productRatings = products.map((product) => {
-        if (!product.reviews || product.reviews.length === 0) return 0;
-        const totalRating = product.reviews.reduce((sum, review) => {
-          countReview++;
-          return sum + review.rating;
-        }, 0);
-        return totalRating / product.reviews.length;
-      });
-      const avgRating =
-        productRatings.length > 0
-          ? productRatings.reduce((sum, rating) => sum + rating, 0) /
-            productRatings.length
-          : 0;
-
-      return {
-        ...user,
-        avgRating,
-        countReview,
-      };
-    });
 
     if (req.xhr && req.accepts(['json', 'html']) === 'html') {
       return res.render('components/partials/guide-results', {
@@ -308,24 +259,18 @@ exports.profileMember = async (req, res) => {
     const userRepository = AppDataSource.getRepository(User);
     const user = await userRepository.findOne({
       where: { id },
+      select: {
+        id: true,
+        nama: true,
+        photo: true,
+        status: true,
+        email: true,
+        no_telp: true,
+        experience: true,
+        educations: true,
+      },
       relations: ['languages', 'availableAreas', 'specialInterest'],
     });
-
-    // user.qr_url = `${process.env.APP_URL}/profile/${user.id}`;
-
-    // const memberCard = await createMemberCard({
-    //   id: user.id,
-    //   email: user.email,
-    //   name: user.nama,
-    //   phone: formatPhoneNumber(user.no_telp),
-    //   qrData: user.qr_url,
-    //   photo: user.photo,
-    //   status: user.status,
-    // });
-
-    // if (memberCard) {
-    //   user.memberCard = `${process.env.APP_URL}/uploads/member-card/${user.id}.png`;
-    // }
 
     const productRepository = AppDataSource.getRepository(Product);
 

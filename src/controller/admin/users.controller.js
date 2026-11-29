@@ -6,11 +6,47 @@ const { createMemberCard } = require('../../utils/qrcode');
 const SpecialInterest = require('../../models/SpecialInterest');
 const UserAvailableAreas = require('../../models/UserAvailableAreas');
 const { generateNIP } = require('../../utils/commons');
+const { hashPassword } = require('../../utils/password');
 const {
   fetchProvinces,
   fetchProvince,
   fetchRegency,
 } = require('../../utils/http');
+
+const memberDetails = [
+  'nama',
+  'province_code',
+  'kabkota_code',
+  'address',
+  'birthday',
+  'gender',
+  'no_telp',
+  'email',
+  'lastEducation',
+  'trainingCertificationNumber',
+  'competencyCertificationNumber',
+  'qualification',
+  'validUntil',
+];
+const memberFormFields = [...memberDetails, 'no_ktp', 'photo'];
+
+function selectedStrings(value) {
+  const values = Array.isArray(value) ? value : [value];
+  return values.filter((item) => typeof item === 'string' && item !== '');
+}
+
+function readFormFields(body, fields) {
+  return Object.fromEntries(
+    fields
+      .filter((field) => typeof body[field] === 'string')
+      .map((field) => [field, body[field]]),
+  );
+}
+
+function canEditMember(req) {
+  const actor = req.session.user;
+  return actor.role === 'admin' || String(actor.id) === req.params.id;
+}
 
 exports.getAll = async (req, res) => {
   try {
@@ -151,19 +187,23 @@ exports.createNIP = async (kabkota_code) => {
 };
 
 exports.save = async (req, res) => {
+  if (req.session.user.role !== 'admin') return res.sendStatus(403);
+  const form = readFormFields(req.body, memberFormFields);
   try {
     const userRepository = AppDataSource.getRepository(User);
     const languageRepository = AppDataSource.getRepository(Language);
 
-    const payload = req.body;
-    let { languages } = payload;
-    languages = Array.isArray(languages) ? languages : [languages];
-
-    if (languages && languages.length > 0) {
-      delete payload.languages;
+    const languages = selectedStrings(req.body.languages);
+    if (typeof req.body.password !== 'string' || !req.body.password) {
+      req.flash('errorMessage', 'Isi kata sandi untuk anggota baru.');
+      return res.redirect('/panel/members/create');
     }
-
-    payload.status = 'active';
+    const payload = {
+      ...form,
+      password: await hashPassword(req.body.password),
+      role: 'user',
+      status: 'active',
+    };
 
     const nip = await this.createNIP(payload.kabkota_code);
     payload.nip = nip;
@@ -189,7 +229,7 @@ exports.save = async (req, res) => {
 
     return res.redirect('/panel/members');
   } catch (error) {
-    console.error(error);
+    console.error('Gagal menyimpan anggota.');
     req.flash('errorMessage', 'Terjadi kesalahan');
 
     const languageRepository = AppDataSource.getRepository(Language);
@@ -199,7 +239,7 @@ exports.save = async (req, res) => {
     return res.render('pages/panel/members/create', {
       layout: 'layouts/dashboard',
       title: 'Members',
-      user: req.body,
+      user: { ...form, languages: [] },
       type: 'create',
       languages,
     });
@@ -292,32 +332,19 @@ exports.doDelete = async (req, res) => {
 };
 
 exports.update = async (req, res) => {
+  if (!canEditMember(req)) return res.sendStatus(403);
   const queryRunner = AppDataSource.createQueryRunner(); // Membuat query runner untuk transaksi
   await queryRunner.startTransaction(); // Mulai transaksi
 
-  const payload = req.body;
+  const payload = readFormFields(req.body, memberFormFields);
   const { id } = req.params;
   try {
-    let { languages, specialInterest } = payload;
-
-    if (languages && languages != undefined) {
-      languages =
-        languages && Array.isArray(languages) ? languages : [languages];
+    const languages = selectedStrings(req.body.languages);
+    const specialInterest = selectedStrings(req.body.specialInterest);
+    if (req.body.password !== undefined && req.body.password !== '') {
+      payload.password = await hashPassword(req.body.password);
     }
-    if (specialInterest && specialInterest != undefined) {
-      specialInterest =
-        specialInterest && Array.isArray(specialInterest)
-          ? specialInterest
-          : [specialInterest];
-    }
-
-    if (languages && languages.length > 0) {
-      delete payload.languages;
-    }
-
-    if (specialInterest && specialInterest.length > 0) {
-      delete payload.specialInterest;
-    }
+    if (!payload.photo) delete payload.photo;
 
     const userRepository = queryRunner.manager.getRepository(User);
     const languageRepository = queryRunner.manager.getRepository(Language);
@@ -330,22 +357,18 @@ exports.update = async (req, res) => {
       relations: ['languages', 'specialInterest'],
     });
 
-    if (user.kabkota_code != payload.kabkota_code) {
+    if (!user) throw new Error('User not found');
+    if (payload.kabkota_code && user.kabkota_code !== payload.kabkota_code) {
       const nip = await this.createNIP(payload.kabkota_code);
       if (nip instanceof Error) {
         throw new Error(nip.message);
       }
       payload.nip = nip;
-      req.session.user.nip = nip;
     }
 
     // Update data pengguna (kecuali relasi languages)
     Object.assign(user, payload);
     await userRepository.save(user);
-
-    if (!user) {
-      throw new Error('User not found');
-    }
 
     if (languages && languages.length > 0) {
       // saat ini ada dua kondisi dalam melakukan pengecekan, dikarnakan di fitur autofield ketika isi no_ktp, input languages send data languages dalam bentuk id, sebaliknya ketika menggunakan fitur edit tanpa autofield languages berisi text language nya.
@@ -402,6 +425,8 @@ exports.update = async (req, res) => {
 
     await queryRunner.commitTransaction(); // Commit transaksi
 
+    if (String(req.session.user.id) === id && payload.nip)
+      req.session.user.nip = payload.nip;
     req.flash('successMessage', 'Data berhasil di edit');
 
     if (req.query.type == 'user') {
@@ -409,41 +434,40 @@ exports.update = async (req, res) => {
     }
     return res.redirect('/panel/members');
   } catch (error) {
-    console.log(error);
+    console.error('Gagal memperbarui data anggota.');
 
     await queryRunner.rollbackTransaction(); // Rollback transaksi jika ada error
     req.flash('errorMessage', 'Terjadi kesalahan');
 
-    return res.redirect(`/panel/members/edit/${id}`);
+    return res.redirect(
+      req.query.type === 'user'
+        ? '/panel/profile'
+        : `/panel/members/edit/${id}`,
+    );
   } finally {
     await queryRunner.release(); // Pastikan query runner dilepas
   }
 };
 
 exports.updatePersonalProfile = async (req, res) => {
+  if (!canEditMember(req)) return res.sendStatus(403);
   const queryRunner = AppDataSource.createQueryRunner(); // Membuat query runner untuk transaksi
   await queryRunner.startTransaction(); // Mulai transaksi
 
   try {
-    const payload = req.body;
-    let { availableAreas } = payload;
+    const payload = readFormFields(req.body, [
+      'description',
+      'experience',
+      'educations',
+    ]);
+    const availableAreas = selectedStrings(req.body.availableAreas);
     const { id } = req.params;
-
-    availableAreas = Array.isArray(availableAreas)
-      ? availableAreas
-      : availableAreas !== undefined
-        ? [availableAreas]
-        : [];
-
-    if (availableAreas && availableAreas.length > 0) {
-      delete payload.availableAreas;
-    }
 
     const userRepository = queryRunner.manager.getRepository(User);
     const availableAreasRepository =
       queryRunner.manager.getRepository(UserAvailableAreas);
 
-    await queryRunner.manager.getRepository(User).update(id, payload);
+    if (Object.keys(payload).length) await userRepository.update(id, payload);
     const user = await userRepository.findOne({
       where: { id: parseInt(id) },
       relations: ['availableAreas'],
@@ -484,7 +508,7 @@ exports.updatePersonalProfile = async (req, res) => {
     return res.redirect('/panel/members');
   } catch (error) {
     await queryRunner.rollbackTransaction(); // Rollback transaksi jika ada error
-    console.log(error);
+    console.error('Gagal memperbarui profil pribadi.');
     req.flash('errorMessage', 'Terjadi kesalahan');
 
     return res.redirect('/panel/members/create');
@@ -554,14 +578,20 @@ exports.profile = async (req, res) => {
 };
 
 exports.getUserByKtp = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.session.user) return res.sendStatus(401);
+  if (req.session.user.role !== 'admin') return res.sendStatus(403);
+  const no_ktp = req.body.no_ktp;
+  if (typeof no_ktp !== 'string' || !no_ktp.trim()) return res.sendStatus(400);
   try {
-    const no_ktp = req.params.no_ktp;
     const userRepository = AppDataSource.getRepository(User);
     const languageRepository = AppDataSource.getRepository(Language);
     const user = await userRepository.findOne({
-      where: { no_ktp },
+      select: ['id', ...memberDetails],
+      where: { no_ktp: no_ktp.trim() },
       relations: ['languages'],
     });
+    if (!user) return res.status(404).json({ error: 'User not found' });
     const province_name = await fetchProvince(user.province_code);
     const kabkota_name = await fetchRegency(
       user.province_code,
@@ -572,7 +602,6 @@ exports.getUserByKtp = async (req, res) => {
       province_name,
       kabkota_name,
     };
-    if (!user) throw new Error('User not found');
     const languages = await languageRepository.find();
     const data = {
       user: userTransformed,
@@ -581,7 +610,7 @@ exports.getUserByKtp = async (req, res) => {
 
     return res.json(data);
   } catch (error) {
-    return res.status(404).json({ error: 'User not found' });
+    return res.status(500).json({ error: 'Gagal mencari anggota' });
   }
 };
 

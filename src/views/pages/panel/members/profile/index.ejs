@@ -29,9 +29,6 @@
               <div class="col-12 col-lg-6 mb-3">
                 <label for="no_ktp">
                   No KTP <span style="color: red">*</span> 
-                  <span id="indicator-fetch-user" class="fst-italic text-success" style="font-size: small;">
-                    Loading get detail user...
-                  </span>
                 </label>
                 <input
                   type="text"
@@ -211,16 +208,14 @@
                 </select>          
               </div>
               <div class="col-12 col-lg-6 mb-3">
-                <label for="inputPassword4">Password <span style="color: red">*</span></label>
+                <label for="inputPassword4">Kata sandi baru (opsional)</label>
                 <div class="input-group">
                   <input
                     type="password"
                     class="form-control"
                     id="inputPassword4"
-                    required
                     name="password"
-                    autocomplete="current-password"
-                    value="<%= user?.password %>"
+                    autocomplete="new-password"
                   />
                   <span role="button" id="togglePassword" class="input-group-text">
                     <i class="fa fa-eye-slash"></i>

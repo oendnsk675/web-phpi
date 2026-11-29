@@ -1,5 +1,6 @@
 const AppDataSource = require('../../configs/ormconfig');
 const User = require('../../models/User');
+const { hashPassword, verifyPassword } = require('../../utils/password');
 
 exports.register = async (req, res) => {
   res.render('pages/register', {
@@ -9,14 +10,34 @@ exports.register = async (req, res) => {
 
 exports.doRegister = async (req, res) => {
   try {
-    const payload = req.body;
+    const { nama, email, no_telp, password } = req.body;
+    if (
+      ![nama, email, no_telp].every(
+        (value) => typeof value === 'string' && value.trim(),
+      ) ||
+      typeof password !== 'string' ||
+      !password.length
+    ) {
+      req.flash(
+        'errorMessage',
+        'Lengkapi nama, email, nomor telepon, dan kata sandi.',
+      );
+      return res.redirect('/register');
+    }
     const userRepository = AppDataSource.getRepository(User);
-    await userRepository.save(payload);
+    await userRepository.save({
+      nama: nama.trim(),
+      email: email.trim(),
+      no_telp: no_telp.trim(),
+      password: await hashPassword(password),
+      role: 'user',
+      status: 'inactive',
+    });
 
     req.flash('successMessage', 'User berhasil registerasi');
     res.redirect('/login');
   } catch (error) {
-    console.log(error);
+    console.error('Gagal mendaftarkan akun', error.code || error.name);
     req.flash('errorMessage', 'Terjadi kesalahan');
 
     res.redirect('/register');
@@ -31,22 +52,44 @@ exports.login = async (req, res) => {
 
 exports.doLogin = async (req, res) => {
   try {
-    const payload = req.body;
+    const { email, password } = req.body;
+    if (
+      typeof email !== 'string' ||
+      !email.trim() ||
+      typeof password !== 'string' ||
+      !password.length
+    ) {
+      req.flash('errorMessage', 'Isi email dan kata sandi.');
+      return res.redirect('/login');
+    }
     const userRepository = AppDataSource.getRepository(User);
-    let user = await userRepository.findOneBy({ email: payload.email });
+    const user = await userRepository.findOne({
+      select: {
+        id: true,
+        nama: true,
+        nip: true,
+        role: true,
+        photo: true,
+        password: true,
+      },
+      where: { email: email.trim() },
+    });
 
     if (!user) {
       req.flash('errorMessage', 'User tidak ditemukan');
       return res.redirect('/login');
     }
 
-    if (user.password !== payload.password) {
+    if (!(await verifyPassword(password, user.password))) {
       req.flash('errorMessage', 'Password salah');
       return res.redirect('/login');
     }
 
     req.session.user = {
-      ...user,
+      id: user.id,
+      nama: user.nama,
+      nip: user.nip,
+      role: user.role,
       photo: user.photo ? `/uploads/photos/${user.photo}` : null,
     };
 
@@ -57,7 +100,7 @@ exports.doLogin = async (req, res) => {
       res.redirect('/panel/profile');
     }
   } catch (error) {
-    console.error(error);
+    console.error('Gagal masuk', error.code || error.name);
     req.flash('errorMessage', 'Terjadi kesalahan');
 
     res.redirect('/login');

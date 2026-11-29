@@ -47,7 +47,11 @@ exports.getAllReviews = async (req, res) => {
 
     const reviewRepository = AppDataSource.getRepository(Review);
     const reviews = await reviewRepository.find({
-      where: { productId },
+      where: { product: { id: productId } },
+      select: {
+        user: { id: true, nama: true, photo: true },
+        product: { id: true, name: true },
+      },
       relations: ['user', 'product'],
     });
     return res.status(200).json(reviews);

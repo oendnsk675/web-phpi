@@ -70,9 +70,13 @@ Rollback migration terakhir:
 npx typeorm migration:revert -d ./src/configs/ormconfig.js
 ```
 
+Migrasi `HashUserPasswords1795900200000` mengubah kata sandi lama menjadi hash satu arah. Jalankan migrasi dan aplikasi versi baru dalam jendela pemeliharaan yang sama. Mengembalikan versi lama memerlukan cadangan database sebelum migrasi.
+
 ## Seeder
 
 Seeder berada di `src/seed/`.
+
+Untuk membuat admin awal pada database baru, isi `SEED_ADMIN_PASSWORD` melalui environment lokal sebelum menjalankan seeder. Jika akun awal sudah ada, seeder mempertahankan kata sandinya.
 
 Jalankan seed data awal dengan:
 

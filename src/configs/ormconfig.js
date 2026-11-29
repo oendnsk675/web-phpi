@@ -4,6 +4,7 @@ const AddNoKTPandNIPatUserTable1753880113435 = require('../migrations/1753880113
 const AddColumnsProvinceCodeAndKabKotaCodeAtUserTable1753881394840 = require('../migrations/1753881394840-AddColumnsProvinceCodeAndKabKotaCodeAtUserTable');
 const CreateNewsletterSubscribers1795900000000 = require('../migrations/1795900000000-CreateNewsletterSubscribers');
 const HomepageVisibility1795900100000 = require('../migrations/1795900100000-HomepageVisibility');
+const HashUserPasswords1795900200000 = require('../migrations/1795900200000-HashUserPasswords');
 
 const AppDataSource = new DataSource({
   type: 'postgres',
@@ -36,6 +37,7 @@ const AppDataSource = new DataSource({
     AddColumnsProvinceCodeAndKabKotaCodeAtUserTable1753881394840,
     CreateNewsletterSubscribers1795900000000,
     HomepageVisibility1795900100000,
+    HashUserPasswords1795900200000,
   ],
   subscribers: [],
 });

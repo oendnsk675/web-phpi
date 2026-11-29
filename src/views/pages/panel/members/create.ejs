@@ -9,6 +9,7 @@
   <div class="card p-4">
     <form
       id="form-member"
+      <%= type === 'create' ? 'data-member-lookup' : '' %>
       action="<%= user && user.id ? `/panel/members/update/${user.id}` : '/panel/members/save' %>"
       method="post"
     >
@@ -188,16 +189,15 @@
           </select>          
         </div>
         <div class="col-12 col-lg-6 mb-3">
-          <label for="inputPassword">Password <span style="color: red">*</span></label>
+          <label for="inputPassword"><span id="password-label"><%= type === 'create' ? 'Kata sandi' : 'Kata sandi baru (opsional)' %></span> <span id="password-required" style="color: red" <%= type === 'create' ? '' : 'hidden' %>>*</span></label>
           <div class="input-group">
             <input
               type="password"
               class="form-control"
               id="inputPassword"
-              required
+              <%= type === 'create' ? 'required' : '' %>
               name="password"
-              autocomplete="current-password"
-              value="<%= user?.password %>"
+              autocomplete="new-password"
             />
             <span role="button" id="togglePassword" class="input-group-text">
               <i class="fa fa-eye-slash"></i>

@@ -17,7 +17,7 @@ exports.getAll = async (req, res) => {
       where: {
         name: searchValue ? Like(`%${searchValue}%`) : undefined,
       },
-      relations: ['tags', 'author'],
+      relations: ['tags'],
       order: {
         updatedAt: 'DESC',
       },
@@ -30,7 +30,11 @@ exports.getAll = async (req, res) => {
         recordsTotal: totalRecords,
         recordsFiltered: totalRecords,
         data: posts.map((post) => ({
-          ...post,
+          id: post.id,
+          title: post.title,
+          summary: post.summary,
+          published: post.published,
+          tags: post.tags,
           thumbnail: `${process.env.APP_URL}${post.thumbnail}`,
         })),
       });

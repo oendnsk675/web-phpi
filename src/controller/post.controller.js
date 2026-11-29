@@ -28,6 +28,7 @@ exports.getAll = async (req, res) => {
 
     const posts = await repository.find({
       where: whereCond,
+      select: { author: { id: true, nama: true } },
       relations: ['tags', 'author'],
       order: {
         updatedAt: 'DESC',

@@ -71,6 +71,8 @@ const User = new EntitySchema({
     },
     password: {
       type: 'varchar',
+      name: 'password_hash',
+      select: false,
     },
     status: {
       type: 'enum',
