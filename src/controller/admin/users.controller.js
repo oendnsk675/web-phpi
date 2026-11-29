@@ -72,23 +72,26 @@ exports.getAll = async (req, res) => {
 
     const userRepository = AppDataSource.getRepository(User);
 
-    const totalRecords = await userRepository.count();
-    const users = await userRepository.find({
+    const [users, filteredRecords] = await userRepository.findAndCount({
       where: {
         nama: searchValue ? Like(`%${searchValue}%`) : undefined,
       },
       order: {
         updatedAt: 'DESC',
+        id: 'DESC',
       },
       skip: start,
-      take: length,
+      take: Number(length) === -1 ? undefined : length,
     });
 
     if (req.xhr) {
+      const totalRecords = searchValue
+        ? await userRepository.count()
+        : filteredRecords;
       return res.json({
         draw: req.query.draw,
         recordsTotal: totalRecords,
-        recordsFiltered: totalRecords,
+        recordsFiltered: filteredRecords,
         data: users.map((user) => ({
           id: user.id,
           nama: user.nama,
@@ -104,7 +107,7 @@ exports.getAll = async (req, res) => {
         users,
         page: start,
         limit: length,
-        total: totalRecords,
+        total: filteredRecords,
       });
     }
   } catch (error) {
@@ -543,7 +546,6 @@ exports.updatePersonalProfile = async (req, res) => {
       'experience',
       'educations',
     ]);
-    const availableAreas = selectedStrings(req.body.availableAreas);
     const { id } = req.params;
 
     const userRepository = queryRunner.manager.getRepository(User);
@@ -558,28 +560,17 @@ exports.updatePersonalProfile = async (req, res) => {
     });
     if (!user) throw new Error('User not found');
 
-    if (availableAreas && availableAreas.length > 0) {
-      const existingData = await availableAreasRepository.findBy({
-        name: In(availableAreas),
-      });
-
-      const missingData = availableAreas.filter(
-        (data) => !existingData.some((existing) => existing.name === data),
-      );
-
-      if (missingData.length > 0) {
-        const newData = missingData.map((name) => ({
-          name, // pastikan field yang benar digunakan sesuai model
-        }));
-
-        await availableAreasRepository.save(newData); // Menyimpan bahasa baru ke dalam tabel
-      }
-
-      const dataSelected = await availableAreasRepository.findBy({
-        name: In(availableAreas),
-      });
-
-      user.availableAreas = dataSelected;
+    if (Object.hasOwn(req.body, 'availableAreas')) {
+      const names = [...new Set(selectedStrings(req.body.availableAreas))];
+      const areas = names.length
+        ? await availableAreasRepository.findBy({ name: In(names) })
+        : [];
+      const missing = names
+        .filter((name) => !areas.some((area) => area.name === name))
+        .map((name) => ({ name }));
+      if (missing.length)
+        areas.push(...(await availableAreasRepository.save(missing)));
+      user.availableAreas = areas;
       await userRepository.save(user);
     }
 

@@ -150,7 +150,7 @@ exports.edit = async (req, res) => {
   }
 };
 
-function formProduct(body) {
+function formProduct(body, editing) {
   const fields = {};
   for (const key of [
     'name',
@@ -164,9 +164,9 @@ function formProduct(body) {
       fields[key] = body[key];
   }
   for (const key of ['category', 'location']) {
-    if (body[key] === undefined) continue;
+    if (editing && body[key] === undefined) continue;
     const id = productId(body[key]);
-    if (!id) throw new Error('Pilihan produk tidak valid');
+    if (!id) return null;
     fields[key] = { id };
   }
   return fields;
@@ -190,6 +190,15 @@ async function discardBanners(files = []) {
 
 async function saveProduct(req, res) {
   const editing = req.params.id !== undefined;
+  const formPath = editing
+    ? '/panel/products/edit/' + req.params.id
+    : '/panel/products/create';
+  const fields = formProduct(req.body || {}, editing);
+  if (!fields) {
+    await discardBanners(req.files);
+    req.flash('errorMessage', 'Pilih kategori dan lokasi produk.');
+    return res.redirect(formPath);
+  }
   let saved;
   try {
     saved = await AppDataSource.transaction(async (manager) => {
@@ -205,7 +214,7 @@ async function saveProduct(req, res) {
         });
         if (!product) return false;
       }
-      Object.assign(product, formProduct(req.body));
+      Object.assign(product, fields);
       const { id } = await repository.save(product);
 
       const services = manager.getRepository(ProductService);
@@ -252,11 +261,7 @@ async function saveProduct(req, res) {
     await discardBanners(req.files);
     console.error('Gagal menyimpan produk', error.code || error.name);
     req.flash('errorMessage', 'Terjadi kesalahan');
-    return res.redirect(
-      editing
-        ? '/panel/products/edit/' + req.params.id
-        : '/panel/products/create',
-    );
+    return res.redirect(formPath);
   }
   if (!saved) {
     await discardBanners(req.files);

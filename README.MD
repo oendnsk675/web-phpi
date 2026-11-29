@@ -20,7 +20,7 @@ Dokumentasi handover dan panduan developer tersedia di:
 pnpm install
 ```
 
-Salin `.env.example` menjadi `.env`, lalu sesuaikan konfigurasi database.
+Salin `.env.example` menjadi `.env`, sesuaikan konfigurasi database, lalu isi `SESSION_SECRET` dengan hasil `openssl rand -hex 32`.
 
 Jalankan PostgreSQL lokal dengan Docker jika diperlukan:
 

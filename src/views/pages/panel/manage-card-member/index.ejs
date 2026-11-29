@@ -1,139 +1,128 @@
-<div class="container-fluid">
-  <!-- Header -->
-  <div class="mb-1 d-grid">
-    <div class="mb-4 col-12">
-      <h4>Manage Card Member</h4>
-      <p class="mb-0">Manage card member here!</p>
-    </div>
-  </div>
-
-  <!-- Editor Area -->
-  <div class="p-3">
-    <div class="card">
-      <div class="card-body">
-        <div class="row">
-          <!-- Sidebar kiri: Tools -->
-          <div class="col-2 border-end">
-            <div class="d-flex flex-column gap-2">
-              <button
-                id="add-text-btn"
-                class="btn btn-sm btn-outline-primary w-100"
-              >
-                Tambah Text
-              </button>
-              <button
-                id="add-image-btn"
-                class="btn btn-sm btn-outline-primary w-100"
-              >
-                Tambah Gambar
-              </button>
-              <button
-                id="add-qr-btn"
-                class="btn btn-sm btn-outline-primary w-100"
-              >
-                Tambah QR
-              </button>
+<div class="container-fluid" id="member-card-editor">
+  <h4 class="mb-4">Manage Card Member</h4>
+  <div class="card p-3">
+    <div class="row g-3">
+      <div class="col-12 col-lg-3">
+        <fieldset class="d-grid gap-2" disabled id="card-tools">
+          <label
+            class="btn btn-sm btn-outline-primary mb-0"
+            for="bg-image-canvas"
+            >Ganti latar</label
+          >
+          <input
+            class="visually-hidden"
+            type="file"
+            id="bg-image-canvas"
+            accept="image/png,image/jpeg,image/webp"
+          />
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            id="add-text-btn"
+          >
+            Tambah teks
+          </button>
+          <label
+            class="btn btn-sm btn-outline-primary mb-0"
+            for="card-image-file"
+            >Tambah gambar</label
+          >
+          <input
+            class="visually-hidden"
+            type="file"
+            id="card-image-file"
+            accept="image/png,image/jpeg,image/webp"
+          />
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-primary"
+            id="add-qr-btn"
+          >
+            Atur QR profil
+          </button>
+        </fieldset>
+      </div>
+      <div class="col-12 col-lg-5 text-center">
+        <canvas
+          id="card-preview"
+          width="600"
+          height="1000"
+          class="img-fluid border"
+          style="touch-action: none"
+          aria-label="Pratinjau kartu anggota"
+        ></canvas>
+      </div>
+      <div class="col-12 col-lg-4">
+        <fieldset disabled id="card-controls" class="d-grid gap-2">
+          <label for="card-item">Elemen kartu</label>
+          <select id="card-item" class="form-select"></select>
+          <div class="row g-2">
+            <div class="col">
+              <label for="card-x">Posisi X</label
+              ><input id="card-x" type="number" min="0" class="form-control" />
+            </div>
+            <div class="col">
+              <label for="card-y">Posisi Y</label
+              ><input id="card-y" type="number" min="0" class="form-control" />
+            </div>
+            <div class="col">
+              <label for="card-size">Ukuran</label
+              ><input id="card-size" type="number" class="form-control" />
             </div>
           </div>
-
-          <div id="container-area-dropdown" class="col-6">
-            <label for="bg-image-canvas" class="area-dropdown">
-              <span>Upload background first!</span>
-            </label>
-            <input class="d-none" type="file" id="bg-image-canvas" />
+          <div id="text-props" hidden>
+            <label for="card-text">Teks</label>
+            <input id="card-text" maxlength="120" class="form-control mb-2" />
+            <label for="card-color">Warna</label>
+            <input
+              id="card-color"
+              type="color"
+              class="form-control form-control-color mb-2"
+            />
+            <label for="card-align">Perataan</label>
+            <select class="form-select mb-2" id="card-align">
+              <option value="left">Kiri</option>
+              <option value="center">Tengah</option>
+              <option value="right">Kanan</option>
+            </select>
+            <label><input type="checkbox" id="card-bold" /> Tebal</label>
+            <label class="ms-2"
+              ><input type="checkbox" id="card-italic" /> Miring</label
+            >
           </div>
-
-          <div id="container-canvas" class="d-none col-6">
-            <div class="d-flex justify-content-center align-items-center">
-              <canvas
-                id="c"
-                width="500"
-                height="300"
-                style="border: 1px solid #ccc"
-              ></canvas>
-            </div>
+          <div id="qr-props">
+            <label for="card-qr-url">Tujuan QR pratinjau</label>
+            <input class="form-control" id="card-qr-url" readonly />
+            <small
+              >Kartu yang diunduh memakai tautan profil masing-masing
+              anggota.</small
+            >
           </div>
-
-          <!-- Sidebar kanan: Properties (opsional) -->
-          <div class="col-4">
-            <div id="properties-panel" class="card p-3">
-              <h5>Properties</h5>
-
-              <!-- Textbox props -->
-              <div id="text-props row">
-                <hr class="my-2 w-100" />
-                <label class="form-label">Content</label>
-                <input
-                  type="text"
-                  id="prop-text-content"
-                  class="form-control form-control-sm mb-2"
-                />
-                <div class="row col-12">
-                  <div class="col-6">
-                    <label class="form-label">Font Size</label>
-                    <input
-                      type="number"
-                      id="prop-text-size"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-6">
-                    <label class="form-label">Text Align</label>
-                    <div class="btn-group" role="group">
-                      <button
-                        type="button"
-                        class="btn btn-outline-secondary"
-                        onclick="setTextAlign('left')"
-                      >
-                        Left
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-outline-secondary"
-                        onclick="setTextAlign('center')"
-                      >
-                        Center
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-outline-secondary"
-                        onclick="setTextAlign('right')"
-                      >
-                        Right
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <div class="row">
-                  <div class="col-6">
-                    <label class="form-label">Color</label>
-                    <input
-                      type="color"
-                      id="prop-text-color"
-                      class="form-control form-control-color w-100"
-                      value="#000000"
-                    />
-                  </div>
-                  <div class="col-6 d-flex gap-2">
-                    <button
-                      id="prop-bold"
-                      class="btn btn-sm btn-outline-secondary"
-                    >
-                      Bold
-                    </button>
-                    <button
-                      id="prop-italic"
-                      class="btn btn-sm btn-outline-secondary"
-                    >
-                      Italic
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-danger"
+            id="card-remove"
+            hidden
+          >
+            Hapus elemen
+          </button>
+          <button type="button" class="btn btn-primary" id="card-apply">
+            Terapkan desain
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            id="card-default"
+          >
+            Pulihkan desain bawaan
+          </button>
+        </fieldset>
+        <p id="card-message" class="mt-2" role="status" aria-live="polite">
+          Memuat desain…
+        </p>
       </div>
     </div>
   </div>
 </div>
+<script src="/assets/js/member-card-layout.js" defer></script>
+<script src="/assets/js/member-card-editor.js" defer></script>

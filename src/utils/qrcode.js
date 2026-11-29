@@ -1,60 +1,56 @@
 const { createCanvas, loadImage } = require('canvas');
+const path = require('node:path');
+const sharp = require('sharp');
 const QRCode = require('qrcode');
 const { getGuidePhotoPath } = require('./uploadImages');
-const path = require('path');
+const { readDesign } = require('./memberCardDesign');
+const layout = require('../../public/assets/js/member-card-layout');
 
-function drawImageCover(ctx, img, x, y, w, h) {
-  const imgRatio = img.width / img.height;
-  const targetRatio = w / h;
+const root = path.join(__dirname, '..', '..');
+const images = path.join(root, 'public/assets/images');
+const profileQr = (url) => QRCode.toBuffer(url, { width: 400, margin: 4 });
 
-  let drawWidth = w;
-  let drawHeight = h;
-  let offsetX = 0;
-  let offsetY = 0;
-
-  if (imgRatio > targetRatio) {
-    // Image is wider, crop sides
-    drawHeight = h;
-    drawWidth = h * imgRatio;
-    offsetX = (drawWidth - w) / 2;
-  } else {
-    // Image is taller, crop top/bottom
-    drawWidth = w;
-    drawHeight = w / imgRatio;
-    offsetY = (drawHeight - h) / 2;
-  }
-
-  ctx.drawImage(img, x - offsetX, y - offsetY, drawWidth, drawHeight);
+async function loadArtwork(src) {
+  // Persisted images are normalized WebP. Decode via sharp for Cairo builds without WebP support.
+  const bytes = Buffer.from(
+    src.slice('data:image/webp;base64,'.length),
+    'base64',
+  );
+  return loadImage(await sharp(bytes).png().toBuffer());
 }
 
-exports.createMemberCard = async ({ name, nip, qrData, photo }) => {
-  const width = 600;
-  const height = 1000;
-  const canvas = createCanvas(width, height);
-  const ctx = canvas.getContext('2d');
-  const root = path.join(__dirname, '..', '..');
-  const images = path.join(root, 'public', 'assets', 'images');
-  const background = await loadImage(path.join(images, 'phpi-card-member.png'));
-  ctx.drawImage(background, 0, 0, width, height);
-
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 35px Arial';
-  ctx.textAlign = 'center';
-  ctx.fillText(name, 300, 600);
-  ctx.textAlign = 'start';
-  ctx.font = '25px Arial';
-  ctx.fillText(`NIP     : ${nip}`, 60, 660);
-  ctx.fillText('NSP/Reg : -', 60, 700);
-
-  const qr = await loadImage(await QRCode.toDataURL(qrData, { margin: 1 }));
-  ctx.drawImage(qr, (width - 160) / 2, 800, 160, 160);
-
+async function createMemberCard({ name, nip, qrData, photo }, folder) {
+  const design = await readDesign(folder);
+  const canvas = createCanvas(layout.width, layout.height);
   const photoUrl = await getGuidePhotoPath(photo);
-  const image = await loadImage(
+  const [background, memberPhoto, qr, artwork] = await Promise.all([
+    design.background
+      ? loadArtwork(design.background)
+      : loadImage(path.join(images, 'phpi-card-member.png')),
     photoUrl?.startsWith('/uploads/')
-      ? path.join(root, photoUrl)
-      : path.join(images, 'user.png'),
-  );
-  drawImageCover(ctx, image, (width - 250) / 2, 240, 250, 250);
+      ? sharp(path.join(root, photoUrl))
+          .rotate()
+          .resize(250, 250)
+          .png()
+          .toBuffer()
+          .then(loadImage)
+      : loadImage(path.join(images, 'user.png')),
+    profileQr(qrData).then(loadImage),
+    Promise.all(
+      design.layers.map((layer) =>
+        layer.type === 'image' ? loadArtwork(layer.src) : null,
+      ),
+    ),
+  ]);
+  layout.draw(canvas.getContext('2d'), design, {
+    name,
+    nip,
+    background,
+    photo: memberPhoto,
+    qr,
+    images: artwork,
+  });
   return canvas.toBuffer('image/png');
-};
+}
+
+module.exports = { profileQr, createMemberCard };

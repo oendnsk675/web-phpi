@@ -49,7 +49,7 @@
             <% categories.forEach((category) => { %>
             <option
               value="<%= category.id %>"
-              <%= product?.category.id == category.id ? 'selected' : '' %>>
+              <%= product?.category?.id === category.id ? 'selected' : '' %>>
               <%= category.name %>
             </option>
             <% }) %>
@@ -66,9 +66,9 @@
             <option value="">Pilih Location</option>
             <% locations.forEach((location) => { %>
             <option
-              value="<%= location?.id %>"
-              <%= product?.location?.id == location?.id ? 'selected' : '' %>>
-              <%= location?.name %>
+              value="<%= location.id %>"
+              <%= product?.location?.id === location.id ? 'selected' : '' %>>
+              <%= location.name %>
             </option>
             <% }) %>
           </select>

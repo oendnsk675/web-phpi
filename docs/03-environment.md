@@ -8,6 +8,7 @@ Project membaca konfigurasi dari environment variable melalui `dotenv`.
 | --- | --- | --- | --- |
 | `PORT` | Tidak | `3000` | Port HTTP server Express. |
 | `APP_URL` | Ya | - | Base URL aplikasi, digunakan untuk kebutuhan URL aplikasi. |
+| `SESSION_SECRET` | Ya | - | Rahasia penandatangan cookie sesi. Buat nilai acak yang berbeda per lingkungan dengan `openssl rand -hex 32`. |
 
 ## Variable Database
 

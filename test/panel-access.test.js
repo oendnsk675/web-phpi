@@ -28,7 +28,6 @@ test('protected panel and photo routes authorize before handlers or uploads', ()
     ['/panel/members/suspend/:id', 'post', checkAuthorization],
     ['/panel/category/save', 'post', checkAuthorization],
     ['/panel/category/update/:id', 'post', checkAuthorization],
-    ['/panel/manage/card-member', 'get', checkAuthorization],
     ['/panel/members/update/:id', 'post', checkMemberAccess],
     ['/panel/members/update-personal-profile/:id', 'post', checkMemberAccess],
     ['/panel/products/update/:id', 'post', products.checkProductOwner],
@@ -42,6 +41,7 @@ test('protected panel and photo routes authorize before handlers or uploads', ()
   for (const router of [
     require('../src/routes/admin/location'),
     require('../src/routes/admin/post'),
+    require('../src/routes/admin/memberCard'),
   ]) {
     assert.deepEqual(
       router.stack.slice(0, 2).map((layer) => layer.handle),

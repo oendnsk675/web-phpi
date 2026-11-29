@@ -98,6 +98,8 @@ cd /root/web-phpi && git pull origin main && pnpm install && npx typeorm migrati
 
 Buat file `.env` di root project pada server.
 
+Sebelum rilis pertama yang menggunakan `SESSION_SECRET`, buat rahasia di VPS dengan `openssl rand -hex 32` dan isi nilainya pada `.env` privat di server. Untuk rotasi, ganti nilainya pada jendela pemeliharaan lalu restart proses aplikasi. Aplikasi menyimpan sesi di memori proses. Setiap restart mengakhiri sesi aktif, sehingga member dan admin perlu login kembali. Kata sandi akun tetap berlaku.
+
 Gunakan `.env.example` sebagai template, lalu sesuaikan nilainya:
 
 ```env
@@ -225,6 +227,7 @@ Folder penting:
 Checklist asset dan upload:
 
 - Folder `uploads/` tersedia di server.
+- Sertakan `uploads/.card-template/design.json` dalam cadangan unggahan setelah admin menerapkan desain KTA. Instalasi tanpa berkas ini menggunakan desain bawaan.
 - Permission folder upload mengizinkan user proses Node.js menulis file.
 - Jangan hapus folder `uploads/` saat deploy.
 - Jika memakai deployment berbasis release folder, pastikan `uploads/` dibuat sebagai shared directory.

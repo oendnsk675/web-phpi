@@ -20,6 +20,7 @@ pnpm install
 1. Salin `.env.example` menjadi `.env`.
 2. Isi konfigurasi database PostgreSQL.
 3. Pastikan `APP_URL` sesuai alamat aplikasi lokal.
+4. Jalankan `openssl rand -hex 32` dan simpan hasilnya di `SESSION_SECRET` dalam `.env` lokal.
 
 Contoh nilai umum untuk development:
 

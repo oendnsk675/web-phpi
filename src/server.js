@@ -13,10 +13,14 @@ const flash = require('connect-flash');
 const app = express();
 app.locals.defaultProductImage = '/assets/images/story-banner-generated.png';
 const PORT = process.env.PORT || 3000;
+const sessionSecret = process.env.SESSION_SECRET?.trim() || '';
+if (Buffer.byteLength(sessionSecret, 'utf8') < 32) {
+  throw new Error('Isi SESSION_SECRET dengan rahasia acak minimal 32 byte.');
+}
 
 app.use(
   session({
-    secret: 'phpi2024',
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: true,
   }),

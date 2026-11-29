@@ -59,6 +59,7 @@ const productMemberRoutes = require('./routes/product');
 const directoryRoutes = require('./routes/directory');
 const reviewRoutes = require('./routes/review');
 const panelLocationRoutes = require('./routes/admin/location');
+const memberCardRoutes = require('./routes/admin/memberCard');
 const postRoutes = require('./routes/admin/post');
 const postUserRoutes = require('./routes/post');
 const { getAllDashboard } = require('./controller/admin/dashboard.controller');
@@ -183,17 +184,7 @@ module.exports = (app) => {
     updateProduct,
   );
 
-  app.get(
-    '/panel/manage/card-member',
-    checkAuth,
-    checkAuthorization,
-    (req, res) => {
-      return res.render('pages/panel/manage-card-member', {
-        layout: 'layouts/dashboard',
-        title: 'Manage Card Member',
-      });
-    },
-  );
+  app.use('/panel/manage/card-member', memberCardRoutes);
 
   app.get('/history', (req, res) => {
     return res.render('pages/history', {
