@@ -1,4 +1,12 @@
 <a>
+  <% if (pengurusDpp.foto[nama]) { %>
+  <img
+    src="/assets/images/pengurus-dpp-2026-2031/<%= pengurusDpp.foto[nama] %>"
+    alt=""
+    width="50"
+    height="50"
+  />
+  <% } %>
   <div class="team-username"><%= nama %></div>
   <span><%= jabatan %></span>
 </a>
